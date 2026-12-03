@@ -1,12 +1,12 @@
 "use client"
 
-import { deleteEvent } from "@/app/actions/admin"
+import { deleteEventAction } from "@/app/actions/admin"
 import { copy } from "@/lib/copy"
 
-export function ConfirmDelete({ id }: { id: string }) {
+export function ConfirmDelete({ slug, sha }: { slug: string; sha: string }) {
   return (
     <form
-      action={deleteEvent.bind(null, id)}
+      action={deleteEventAction.bind(null, slug, sha)}
       onSubmit={(event) => {
         if (!window.confirm(copy.admin.deleteConfirm)) event.preventDefault()
       }}

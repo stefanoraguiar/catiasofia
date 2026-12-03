@@ -1,22 +1,28 @@
 "use server"
 
-import { AuthError } from "next-auth"
-import { signIn } from "@/lib/auth"
+import { redirect } from "next/navigation"
 import { copy } from "@/lib/copy"
+import { currentLock, recordFailedLogin, startAdminSession } from "@/lib/session"
+import { passwordsMatch } from "@/lib/session-token"
+
+async function pause() {
+  await new Promise((resolve) => setTimeout(resolve, 1000))
+}
 
 export async function login(_prev: { error?: string }, formData: FormData): Promise<{ error?: string }> {
-  if (!process.env.ADMIN_EMAIL || !process.env.ADMIN_PASSWORD || !process.env.AUTH_SECRET) {
-    return { error: copy.admin.login.notConfigured }
+  const configured = process.env.ADMIN_PASSWORD && process.env.AUTH_SECRET
+  if (!configured) return { error: copy.admin.login.notConfigured }
+  const lock = await currentLock()
+  if (lock.until > Date.now()) {
+    await pause()
+    return { error: copy.admin.login.locked }
   }
-  try {
-    await signIn("credentials", {
-      email: formData.get("email"),
-      password: formData.get("password"),
-      redirectTo: "/admin",
-    })
-  } catch (error) {
-    if (error instanceof AuthError) return { error: copy.admin.login.invalid }
-    throw error
+  const password = String(formData.get("password") ?? "")
+  if (!passwordsMatch(password, process.env.ADMIN_PASSWORD ?? "")) {
+    await pause()
+    const next = await recordFailedLogin()
+    return { error: next.until > Date.now() ? copy.admin.login.locked : copy.admin.login.invalid }
   }
-  return {}
+  await startAdminSession()
+  redirect("/admin")
 }

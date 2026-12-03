@@ -14,10 +14,6 @@ export default function LoginPage() {
       <h1 className="mt-8 font-serif text-5xl">{copy.admin.login.title}</h1>
       <p className="mt-3 text-muted">{copy.admin.login.lead}</p>
       <form action={action} className="mt-8 space-y-4">
-        <label className="block text-sm" htmlFor="email">
-          {copy.admin.login.email}
-          <input id="email" name="email" type="email" autoComplete="username" required className="field mt-2" />
-        </label>
         <label className="block text-sm" htmlFor="password">
           {copy.admin.login.password}
           <input id="password" name="password" type="password" autoComplete="current-password" required className="field mt-2" />

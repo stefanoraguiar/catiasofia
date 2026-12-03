@@ -7,7 +7,15 @@ import { formatEuro } from "@/lib/money"
 import { CONTACT_PAGE } from "@/lib/site"
 import type { PublicEvent } from "@/lib/types"
 
-export function EventTemplate({ event, preview = false }: { event: PublicEvent; preview?: boolean }) {
+export function EventTemplate({
+  event,
+  preview = false,
+  freeSignupAction = null,
+}: {
+  event: PublicEvent
+  preview?: boolean
+  freeSignupAction?: string | null
+}) {
   const when = formatEventWhen(new Date(event.startAt), event.endAt ? new Date(event.endAt) : null, event.allDay)
   const place = [event.venueName, event.venueCity].filter(Boolean).join(", ")
   const showMemory = event.isPast
@@ -76,13 +84,14 @@ export function EventTemplate({ event, preview = false }: { event: PublicEvent; 
             mode={event.registrationMode}
             status={event.status}
             ctaLabel={event.ctaLabel}
-            spotsLeft={event.spotsLeft}
+            capacity={event.capacity}
             priceLabel={event.priceLabel}
             priceAmountCents={event.priceAmountCents}
             donationMinCents={event.donationMinCents}
             donationMaxCents={event.donationMaxCents}
             externalUrl={event.externalUrl}
             isPast={event.isPast}
+            freeSignupAction={freeSignupAction}
             preview={preview}
           />
         </div>

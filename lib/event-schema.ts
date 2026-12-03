@@ -1,4 +1,3 @@
-import "server-only"
 import { z } from "zod"
 import {
   copy,
@@ -13,58 +12,75 @@ import {
 } from "@/lib/copy"
 import { isDateTimeInput, lisbonInputToUtc, toLisbonInputValue } from "@/lib/dates"
 import { limits } from "@/lib/limits"
-import { eurosToCents, isAllowedAmount } from "@/lib/money"
-import type { Event } from "@prisma/client"
-import type {
-  EventFormValues,
-  Facilitator,
-  GalleryItem,
-  ProgrammeItem,
-  Testimonial,
-} from "@/lib/types"
+import { centsToInput, eurosToCents, isAllowedAmount } from "@/lib/money"
+import type { EventFormValues, Facilitator, GalleryItem, ProgrammeItem, Testimonial } from "@/lib/types"
 
-const typeSchema = z.enum(eventTypes)
-const statusSchema = z.enum(eventStatuses)
-const formatSchema = z.enum(eventFormats)
-const modeSchema = z.enum(registrationModes)
+const programmeItem = z.object({
+  time: z.string().trim().max(limits.programmeTime),
+  title: z.string().trim().max(limits.programmeTitle),
+  description: z.string().trim().max(limits.programmeDescription),
+})
 
-export type ParsedEvent = {
-  title: string
-  slug: string
-  subtitle: string
-  type: EventType
-  status: EventStatus
-  statusNote: string
-  isExample: boolean
-  startAt: Date
-  endAt: Date | null
-  allDay: boolean
-  format: EventFormat
-  venueName: string
-  venueAddress: string
-  venueCity: string
-  onlineLink: string
-  heroImageUrl: string
-  heroImageAlt: string
-  shortPitch: string
-  about: string
-  programme: ProgrammeItem[]
-  whatToBring: string
-  facilitators: Facilitator[]
-  priceLabel: string
-  priceDetails: string
-  priceAmountCents: number | null
-  donationMinCents: number | null
-  donationMaxCents: number | null
-  capacity: number | null
-  ctaLabel: string
-  registrationMode: RegistrationMode
-  externalUrl: string
-  gallery: GalleryItem[]
-  testimonials: Testimonial[]
-  seoTitle: string
-  seoDescription: string
-  ogImageUrl: string
+const facilitator = z.object({
+  name: z.string().trim().max(limits.facilitatorName),
+  photoUrl: z.string().trim().max(limits.facilitatorPhoto),
+  bio: z.string().trim().max(limits.facilitatorBio),
+})
+
+const galleryItem = z.object({
+  url: z.string().trim().max(limits.galleryUrl),
+  alt: z.string().trim().max(limits.galleryAlt),
+})
+
+const testimonial = z.object({
+  quote: z.string().trim().max(limits.testimonialQuote),
+  author: z.string().trim().max(limits.testimonialAuthor),
+  detail: z.string().trim().max(limits.testimonialDetail),
+})
+
+export const storedEventSchema = z.object({
+  title: z.string().trim().min(3).max(limits.title),
+  slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  subtitle: z.string().max(limits.subtitle),
+  type: z.enum(eventTypes),
+  status: z.enum(eventStatuses),
+  statusNote: z.string().max(limits.statusNote),
+  isExample: z.boolean(),
+  startAt: z.string().datetime(),
+  endAt: z.string().datetime().nullable(),
+  allDay: z.boolean(),
+  format: z.enum(eventFormats),
+  venueName: z.string().max(limits.venueName),
+  venueAddress: z.string().max(limits.venueAddress),
+  venueCity: z.string().max(limits.venueCity),
+  onlineLink: z.string().max(limits.onlineLink),
+  heroImageUrl: z.string().max(limits.heroImageUrl),
+  heroImageAlt: z.string().max(limits.heroImageAlt),
+  shortPitch: z.string().max(limits.shortPitch),
+  about: z.string().max(limits.about),
+  programme: z.array(programmeItem).max(limits.programmeMax),
+  whatToBring: z.string().max(limits.whatToBring),
+  facilitators: z.array(facilitator).max(limits.facilitatorMax),
+  priceLabel: z.string().max(limits.priceLabel),
+  priceDetails: z.string().max(limits.priceDetails),
+  priceAmountCents: z.number().int().nullable(),
+  donationMinCents: z.number().int().nullable(),
+  donationMaxCents: z.number().int().nullable(),
+  capacity: z.number().int().nullable(),
+  ctaLabel: z.string().max(limits.ctaLabel),
+  registrationMode: z.enum(registrationModes),
+  externalUrl: z.string().max(limits.externalUrl),
+  gallery: z.array(galleryItem).max(limits.galleryMax),
+  testimonials: z.array(testimonial).max(limits.testimonialMax),
+  seoTitle: z.string().max(limits.seoTitle),
+  seoDescription: z.string().max(limits.seoDescription),
+  ogImageUrl: z.string().max(limits.ogImageUrl),
+})
+
+export type StoredEvent = z.infer<typeof storedEventSchema>
+
+export function serializeEvent(event: StoredEvent) {
+  return `${JSON.stringify(event, null, 2)}\n`
 }
 
 function str(formData: FormData, key: string) {
@@ -107,7 +123,7 @@ function isAssetUrl(value: string) {
   return isHttpUrl(value)
 }
 
-function issuesToFields(error: z.ZodError) {
+function issues(error: z.ZodError) {
   const fieldErrors: Record<string, string> = {}
   for (const issue of error.issues) {
     const key = issue.path.join(".") || "form"
@@ -116,46 +132,25 @@ function issuesToFields(error: z.ZodError) {
   return fieldErrors
 }
 
-const text = (max: number) => z.string().trim().max(max)
-
 export function parseEventForm(formData: FormData):
-  | { ok: true; data: ParsedEvent }
+  | { ok: true; data: StoredEvent }
   | { ok: false; fieldErrors: Record<string, string> } {
   const fieldErrors: Record<string, string> = {}
   const price = readMoney(str(formData, "priceAmount"), "priceAmount", fieldErrors)
   const donationMin = readMoney(str(formData, "donationMin"), "donationMin", fieldErrors)
   const donationMax = readMoney(str(formData, "donationMax"), "donationMax", fieldErrors)
   const capacity = readCapacity(str(formData, "capacity"), fieldErrors)
-
   const programme = readIndexed(formData, "programme", ["time", "title", "description"])
-    .map((row) => ({
-      time: row.time?.trim() ?? "",
-      title: row.title?.trim() ?? "",
-      description: row.description?.trim() ?? "",
-    }))
+    .map((row) => ({ time: row.time?.trim() ?? "", title: row.title?.trim() ?? "", description: row.description?.trim() ?? "" }))
     .filter((item) => item.time || item.title || item.description)
-
   const facilitators = readIndexed(formData, "facilitators", ["name", "photoUrl", "bio"])
-    .map((row) => ({
-      name: row.name?.trim() ?? "",
-      photoUrl: row.photoUrl?.trim() ?? "",
-      bio: row.bio?.trim() ?? "",
-    }))
+    .map((row) => ({ name: row.name?.trim() ?? "", photoUrl: row.photoUrl?.trim() ?? "", bio: row.bio?.trim() ?? "" }))
     .filter((item) => item.name || item.photoUrl || item.bio)
-
   const gallery = readIndexed(formData, "gallery", ["url", "alt"])
-    .map((row) => ({
-      url: row.url?.trim() ?? "",
-      alt: row.alt?.trim() ?? "",
-    }))
+    .map((row) => ({ url: row.url?.trim() ?? "", alt: row.alt?.trim() ?? "" }))
     .filter((item) => item.url || item.alt)
-
   const testimonials = readIndexed(formData, "testimonials", ["quote", "author", "detail"])
-    .map((row) => ({
-      quote: row.quote?.trim() ?? "",
-      author: row.author?.trim() ?? "",
-      detail: row.detail?.trim() ?? "",
-    }))
+    .map((row) => ({ quote: row.quote?.trim() ?? "", author: row.author?.trim() ?? "", detail: row.detail?.trim() ?? "" }))
     .filter((item) => item.quote || item.author || item.detail)
 
   const raw = {
@@ -193,23 +188,19 @@ export function parseEventForm(formData: FormData):
     testimonials,
   }
 
+  const text = (max: number) => z.string().trim().max(max)
   const schema = z.object({
     title: text(limits.title).min(3, copy.validation.title),
-    slug: z
-      .string()
-      .trim()
-      .min(3, copy.validation.slug)
-      .max(limits.slug)
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, copy.validation.slug),
+    slug: z.string().trim().min(3, copy.validation.slug).max(limits.slug).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, copy.validation.slug),
     subtitle: text(limits.subtitle),
-    type: typeSchema,
-    status: statusSchema,
+    type: z.enum(eventTypes),
+    status: z.enum(eventStatuses),
     statusNote: text(limits.statusNote),
     isExample: z.boolean(),
     startAt: z.string().refine(isDateTimeInput, copy.validation.date),
     endAt: z.string().refine((value) => value === "" || isDateTimeInput(value), copy.validation.date),
     allDay: z.boolean(),
-    format: formatSchema,
+    format: z.enum(eventFormats),
     venueName: text(limits.venueName),
     venueAddress: text(limits.venueAddress),
     venueCity: text(limits.venueCity),
@@ -222,72 +213,39 @@ export function parseEventForm(formData: FormData):
     priceLabel: text(limits.priceLabel),
     priceDetails: text(limits.priceDetails),
     ctaLabel: text(limits.ctaLabel),
-    registrationMode: modeSchema,
+    registrationMode: z.enum(registrationModes),
     externalUrl: z.string().max(limits.externalUrl),
     seoTitle: text(limits.seoTitle),
     seoDescription: text(limits.seoDescription),
     ogImageUrl: z.string().max(limits.ogImageUrl),
-    programme: z.array(z.object({
-      time: text(limits.programmeTime),
-      title: text(limits.programmeTitle),
-      description: text(limits.programmeDescription),
-    })).max(limits.programmeMax),
-    facilitators: z.array(z.object({
-      name: text(limits.facilitatorName),
-      photoUrl: z.string().max(limits.facilitatorPhoto),
-      bio: text(limits.facilitatorBio),
-    })).max(limits.facilitatorMax),
-    gallery: z.array(z.object({
-      url: z.string().max(limits.galleryUrl),
-      alt: text(limits.galleryAlt),
-    })).max(limits.galleryMax),
-    testimonials: z.array(z.object({
-      quote: text(limits.testimonialQuote),
-      author: text(limits.testimonialAuthor),
-      detail: text(limits.testimonialDetail),
-    })).max(limits.testimonialMax),
+    programme: z.array(programmeItem).max(limits.programmeMax),
+    facilitators: z.array(facilitator).max(limits.facilitatorMax),
+    gallery: z.array(galleryItem).max(limits.galleryMax),
+    testimonials: z.array(testimonial).max(limits.testimonialMax),
   }).superRefine((data, ctx) => {
     if (data.endAt && isDateTimeInput(data.startAt) && isDateTimeInput(data.endAt)) {
       if (lisbonInputToUtc(data.endAt).getTime() < lisbonInputToUtc(data.startAt).getTime()) {
         ctx.addIssue({ code: "custom", path: ["endAt"], message: copy.validation.endBeforeStart })
       }
     }
-    if (data.onlineLink && !isHttpUrl(data.onlineLink)) {
-      ctx.addIssue({ code: "custom", path: ["onlineLink"], message: copy.validation.onlineLink })
-    }
-    if (data.externalUrl && !isHttpUrl(data.externalUrl)) {
-      ctx.addIssue({ code: "custom", path: ["externalUrl"], message: copy.validation.externalUrl })
-    }
+    if (data.onlineLink && !isHttpUrl(data.onlineLink)) ctx.addIssue({ code: "custom", path: ["onlineLink"], message: copy.validation.onlineLink })
+    if (data.externalUrl && !isHttpUrl(data.externalUrl)) ctx.addIssue({ code: "custom", path: ["externalUrl"], message: copy.validation.externalUrl })
     for (const key of ["heroImageUrl", "ogImageUrl"] as const) {
-      if (!isAssetUrl(data[key])) {
-        ctx.addIssue({ code: "custom", path: [key], message: copy.validation.imageUrl })
-      }
+      if (!isAssetUrl(data[key])) ctx.addIssue({ code: "custom", path: [key], message: copy.validation.imageUrl })
     }
     data.programme.forEach((item, index) => {
-      if (!item.title) {
-        ctx.addIssue({ code: "custom", path: ["programme", index, "title"], message: copy.validation.programmeTitle })
-      }
+      if (!item.title) ctx.addIssue({ code: "custom", path: ["programme", index, "title"], message: copy.validation.programmeTitle })
     })
     data.facilitators.forEach((item, index) => {
-      if (!item.name) {
-        ctx.addIssue({ code: "custom", path: ["facilitators", index, "name"], message: copy.validation.facilitatorName })
-      }
-      if (!isAssetUrl(item.photoUrl)) {
-        ctx.addIssue({ code: "custom", path: ["facilitators", index, "photoUrl"], message: copy.validation.imageUrl })
-      }
+      if (!item.name) ctx.addIssue({ code: "custom", path: ["facilitators", index, "name"], message: copy.validation.facilitatorName })
+      if (!isAssetUrl(item.photoUrl)) ctx.addIssue({ code: "custom", path: ["facilitators", index, "photoUrl"], message: copy.validation.imageUrl })
     })
     data.gallery.forEach((item, index) => {
-      if (!item.url || !item.alt) {
-        ctx.addIssue({ code: "custom", path: ["gallery", index, "alt"], message: copy.validation.galleryAlt })
-      }
-      if (item.url && !isAssetUrl(item.url)) {
-        ctx.addIssue({ code: "custom", path: ["gallery", index, "url"], message: copy.validation.imageUrl })
-      }
+      if (!item.url || !item.alt) ctx.addIssue({ code: "custom", path: ["gallery", index, "alt"], message: copy.validation.galleryAlt })
+      if (item.url && !isAssetUrl(item.url)) ctx.addIssue({ code: "custom", path: ["gallery", index, "url"], message: copy.validation.imageUrl })
     })
     data.testimonials.forEach((item, index) => {
-      if (!item.quote || !item.author) {
-        ctx.addIssue({ code: "custom", path: ["testimonials", index, "quote"], message: copy.validation.testimonial })
-      }
+      if (!item.quote || !item.author) ctx.addIssue({ code: "custom", path: ["testimonials", index, "quote"], message: copy.validation.testimonial })
     })
     if (data.registrationMode === "paid" && (price == null || !isAllowedAmount(price))) {
       ctx.addIssue({ code: "custom", path: ["priceAmount"], message: copy.validation.priceAmount })
@@ -303,9 +261,7 @@ export function parseEventForm(formData: FormData):
       ctx.addIssue({ code: "custom", path: ["externalUrl"], message: copy.validation.externalUrl })
     }
     const isPublic = data.status !== "draft"
-    if (isPublic && !data.shortPitch.trim()) {
-      ctx.addIssue({ code: "custom", path: ["shortPitch"], message: copy.validation.pitch })
-    }
+    if (isPublic && !data.shortPitch.trim()) ctx.addIssue({ code: "custom", path: ["shortPitch"], message: copy.validation.pitch })
     if (isPublic && data.format !== "online" && !data.venueName.trim() && !data.venueCity.trim()) {
       ctx.addIssue({ code: "custom", path: ["venueCity"], message: copy.validation.place })
     }
@@ -315,24 +271,20 @@ export function parseEventForm(formData: FormData):
   })
 
   const parsed = schema.safeParse(raw)
-  if (!parsed.success) {
-    return { ok: false, fieldErrors: { ...fieldErrors, ...issuesToFields(parsed.error) } }
-  }
+  if (!parsed.success) return { ok: false, fieldErrors: { ...fieldErrors, ...issues(parsed.error) } }
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors }
 
-  return {
-    ok: true,
-    data: {
-      ...parsed.data,
-      startAt: lisbonInputToUtc(parsed.data.startAt),
-      endAt: parsed.data.endAt ? lisbonInputToUtc(parsed.data.endAt) : null,
-      priceAmountCents: price,
-      donationMinCents: donationMin,
-      donationMaxCents: donationMax,
-      capacity,
-      ctaLabel: parsed.data.ctaLabel || copy.register.submit,
-    },
-  }
+  const stored = storedEventSchema.parse({
+    ...parsed.data,
+    startAt: lisbonInputToUtc(parsed.data.startAt).toISOString(),
+    endAt: parsed.data.endAt ? lisbonInputToUtc(parsed.data.endAt).toISOString() : null,
+    priceAmountCents: price,
+    donationMinCents: donationMin,
+    donationMaxCents: donationMax,
+    capacity,
+    ctaLabel: parsed.data.ctaLabel || copy.register.submit,
+  })
+  return { ok: true, data: stored }
 }
 
 function readMoney(raw: string, key: string, fieldErrors: Record<string, string>) {
@@ -359,57 +311,19 @@ function readCapacity(raw: string, fieldErrors: Record<string, string>) {
   return value
 }
 
-function asList<T>(value: unknown, parse: (item: unknown) => T | null): T[] {
-  if (!Array.isArray(value)) return []
-  return value.map(parse).filter((item): item is T => item !== null)
-}
-
-export function formValuesFromEvent(event: Event): EventFormValues {
-  const programme = asList(event.programme, (item) => {
-    if (!item || typeof item !== "object") return null
-    const row = item as Record<string, unknown>
-    return {
-      time: String(row.time ?? ""),
-      title: String(row.title ?? ""),
-      description: String(row.description ?? ""),
-    }
-  })
-  const facilitators = asList(event.facilitators, (item) => {
-    if (!item || typeof item !== "object") return null
-    const row = item as Record<string, unknown>
-    return {
-      name: String(row.name ?? ""),
-      photoUrl: String(row.photoUrl ?? ""),
-      bio: String(row.bio ?? ""),
-    }
-  })
-  const gallery = asList(event.gallery, (item) => {
-    if (!item || typeof item !== "object") return null
-    const row = item as Record<string, unknown>
-    return { url: String(row.url ?? ""), alt: String(row.alt ?? "") }
-  })
-  const testimonials = asList(event.testimonials, (item) => {
-    if (!item || typeof item !== "object") return null
-    const row = item as Record<string, unknown>
-    return {
-      quote: String(row.quote ?? ""),
-      author: String(row.author ?? ""),
-      detail: String(row.detail ?? ""),
-    }
-  })
-
+export function formValuesFromEvent(event: StoredEvent): EventFormValues {
   return {
     title: event.title,
     slug: event.slug,
     subtitle: event.subtitle,
-    type: (eventTypes as string[]).includes(event.type) ? event.type as EventType : "outro",
-    status: (eventStatuses as string[]).includes(event.status) ? event.status as EventStatus : "draft",
+    type: event.type as EventType,
+    status: event.status as EventStatus,
     statusNote: event.statusNote,
     isExample: event.isExample,
-    startAt: toLisbonInputValue(event.startAt),
-    endAt: event.endAt ? toLisbonInputValue(event.endAt) : "",
+    startAt: toLisbonInputValue(new Date(event.startAt)),
+    endAt: event.endAt ? toLisbonInputValue(new Date(event.endAt)) : "",
     allDay: event.allDay,
-    format: (eventFormats as string[]).includes(event.format) ? event.format as EventFormat : "presencial",
+    format: event.format as EventFormat,
     venueName: event.venueName,
     venueAddress: event.venueAddress,
     venueCity: event.venueCity,
@@ -418,24 +332,24 @@ export function formValuesFromEvent(event: Event): EventFormValues {
     heroImageAlt: event.heroImageAlt,
     shortPitch: event.shortPitch,
     about: event.about,
-    programme: programme.length ? programme : [{ time: "", title: "", description: "" }],
+    programme: event.programme.length ? event.programme : [{ time: "", title: "", description: "" }],
     whatToBring: event.whatToBring,
-    facilitators: facilitators.length ? facilitators : [{ name: "", photoUrl: "", bio: "" }],
+    facilitators: event.facilitators.length ? event.facilitators : [{ name: "", photoUrl: "", bio: "" }],
     priceLabel: event.priceLabel,
     priceDetails: event.priceDetails,
-    priceAmount: event.priceAmountCents == null ? "" : (event.priceAmountCents / 100).toFixed(2).replace(".", ","),
-    donationMin: event.donationMinCents == null ? "" : (event.donationMinCents / 100).toFixed(2).replace(".", ","),
-    donationMax: event.donationMaxCents == null ? "" : (event.donationMaxCents / 100).toFixed(2).replace(".", ","),
+    priceAmount: centsToInput(event.priceAmountCents),
+    donationMin: centsToInput(event.donationMinCents),
+    donationMax: centsToInput(event.donationMaxCents),
     capacity: event.capacity == null ? "" : String(event.capacity),
     ctaLabel: event.ctaLabel,
-    registrationMode: (registrationModes as string[]).includes(event.registrationMode)
-      ? event.registrationMode as RegistrationMode
-      : "free",
+    registrationMode: event.registrationMode as RegistrationMode,
     externalUrl: event.externalUrl,
-    gallery: gallery.length ? gallery : [{ url: "", alt: "" }],
-    testimonials: testimonials.length ? testimonials : [{ quote: "", author: "", detail: "" }],
+    gallery: event.gallery.length ? event.gallery : [{ url: "", alt: "" }],
+    testimonials: event.testimonials.length ? event.testimonials : [{ quote: "", author: "", detail: "" }],
     seoTitle: event.seoTitle,
     seoDescription: event.seoDescription,
     ogImageUrl: event.ogImageUrl,
   }
 }
+
+export type { Facilitator, GalleryItem, ProgrammeItem, Testimonial }

@@ -18,18 +18,21 @@ import type {
 type Row<T> = T & { key: string }
 
 export function EventForm({
-  eventId,
+  originalSlug,
+  fileSha,
   initial,
   saved = false,
+  writeMode,
 }: {
-  eventId: string | null
+  originalSlug: string | null
+  fileSha: string
   initial: EventFormValues
   saved?: boolean
+  writeMode: "local" | "github"
 }) {
-  const save = saveEvent.bind(null, eventId)
-  const [state, action, pending] = useActionState(save, {} as ActionState)
+  const [state, action, pending] = useActionState(saveEvent, {} as ActionState)
   const [values, setValues] = useState(initial)
-  const [slugTouched, setSlugTouched] = useState(Boolean(eventId))
+  const [slugTouched, setSlugTouched] = useState(Boolean(originalSlug))
   const [programme, setProgramme] = useState<Row<ProgrammeItem>[]>(() => withKeys(initial.programme, "p"))
   const [facilitators, setFacilitators] = useState<Row<Facilitator>[]>(() => withKeys(initial.facilitators, "f"))
   const [gallery, setGallery] = useState<Row<GalleryItem>[]>(() => withKeys(initial.gallery, "g"))
@@ -40,8 +43,15 @@ export function EventForm({
   }
 
   return (
-    <form action={action} className="space-y-8">
-      {saved ? <p className="rounded-2xl bg-white px-4 py-3 text-sm" role="status">{copy.admin.saved}</p> : null}
+    <form action={action} className="space-y-8 pb-24">
+      <input type="hidden" name="originalSlug" value={originalSlug ?? ""} />
+      <input type="hidden" name="fileSha" value={fileSha} />
+      {writeMode === "github" ? <p className="rounded-2xl bg-white px-4 py-3 text-sm">{copy.admin.liveNote}</p> : null}
+      {saved ? (
+        <p className="rounded-2xl bg-white px-4 py-3 text-sm" role="status">
+          {writeMode === "github" ? copy.admin.savedGithub : copy.admin.savedLocal}
+        </p>
+      ) : null}
       {state.error ? <p className="rounded-2xl bg-blush/40 px-4 py-3 text-sm" role="alert">{state.error}</p> : null}
       {state.fieldErrors && Object.keys(state.fieldErrors).length > 0 ? (
         <div className="rounded-2xl bg-blush/40 px-4 py-3 text-sm" role="alert">
@@ -105,7 +115,7 @@ export function EventForm({
       </Section>
 
       <Section title={copy.admin.sections.hero}>
-        <ImageField name="heroImageUrl" {...copy.admin.fields.heroImageUrl} maxLength={limits.heroImageUrl} value={values.heroImageUrl} error={state.fieldErrors?.heroImageUrl} onChange={(value) => set("heroImageUrl", value)} />
+        <ImageField slug={values.slug} name="heroImageUrl" {...copy.admin.fields.heroImageUrl} maxLength={limits.heroImageUrl} value={values.heroImageUrl} error={state.fieldErrors?.heroImageUrl} onChange={(value) => set("heroImageUrl", value)} />
         <TextField name="heroImageAlt" {...copy.admin.fields.heroImageAlt} maxLength={limits.heroImageAlt} value={values.heroImageAlt} onChange={(value) => set("heroImageAlt", value)} />
       </Section>
 
@@ -141,7 +151,7 @@ export function EventForm({
           <fieldset key={item.key} className="space-y-3 rounded-2xl border border-line bg-white p-4">
             <legend className="px-1 text-sm">{index + 1}</legend>
             <TextField name={`facilitators.${index}.name`} {...copy.admin.fields.facilitatorName} maxLength={limits.facilitatorName} value={item.name} onChange={(name) => updateRow(setFacilitators, index, { name })} />
-            <ImageField name={`facilitators.${index}.photoUrl`} {...copy.admin.fields.facilitatorPhoto} maxLength={limits.facilitatorPhoto} value={item.photoUrl} onChange={(photoUrl) => updateRow(setFacilitators, index, { photoUrl })} />
+            <ImageField slug={values.slug} name={`facilitators.${index}.photoUrl`} {...copy.admin.fields.facilitatorPhoto} maxLength={limits.facilitatorPhoto} value={item.photoUrl} onChange={(photoUrl) => updateRow(setFacilitators, index, { photoUrl })} />
             <TextField name={`facilitators.${index}.bio`} {...copy.admin.fields.facilitatorBio} maxLength={limits.facilitatorBio} multiline value={item.bio} onChange={(bio) => updateRow(setFacilitators, index, { bio })} />
             <button type="button" className="text-sm underline" onClick={() => removeRow(setFacilitators, index)}>{copy.admin.remove}</button>
           </fieldset>
@@ -176,7 +186,7 @@ export function EventForm({
         {gallery.map((item, index) => (
           <fieldset key={item.key} className="space-y-3 rounded-2xl border border-line bg-white p-4">
             <legend className="px-1 text-sm">{index + 1}</legend>
-            <ImageField name={`gallery.${index}.url`} {...copy.admin.fields.galleryUrl} maxLength={limits.galleryUrl} value={item.url} onChange={(url) => updateRow(setGallery, index, { url })} />
+            <ImageField slug={values.slug} name={`gallery.${index}.url`} {...copy.admin.fields.galleryUrl} maxLength={limits.galleryUrl} value={item.url} onChange={(url) => updateRow(setGallery, index, { url })} />
             <TextField name={`gallery.${index}.alt`} {...copy.admin.fields.galleryAlt} maxLength={limits.galleryAlt} value={item.alt} onChange={(alt) => updateRow(setGallery, index, { alt })} />
             <button type="button" className="text-sm underline" onClick={() => removeRow(setGallery, index)}>{copy.admin.remove}</button>
           </fieldset>
@@ -201,7 +211,7 @@ export function EventForm({
       <Section title={copy.admin.sections.seo}>
         <TextField name="seoTitle" {...copy.admin.fields.seoTitle} maxLength={limits.seoTitle} value={values.seoTitle} onChange={(value) => set("seoTitle", value)} />
         <TextField name="seoDescription" {...copy.admin.fields.seoDescription} maxLength={limits.seoDescription} multiline value={values.seoDescription} onChange={(value) => set("seoDescription", value)} />
-        <ImageField name="ogImageUrl" {...copy.admin.fields.ogImageUrl} maxLength={limits.ogImageUrl} value={values.ogImageUrl} error={state.fieldErrors?.ogImageUrl} onChange={(value) => set("ogImageUrl", value)} />
+        <ImageField slug={values.slug} name="ogImageUrl" {...copy.admin.fields.ogImageUrl} maxLength={limits.ogImageUrl} value={values.ogImageUrl} error={state.fieldErrors?.ogImageUrl} onChange={(value) => set("ogImageUrl", value)} />
       </Section>
 
       <div className="sticky bottom-3 z-20">
@@ -334,6 +344,7 @@ function CheckField({
 }
 
 function ImageField({
+  slug,
   name,
   label,
   help,
@@ -342,6 +353,7 @@ function ImageField({
   maxLength,
   error,
 }: {
+  slug: string
   name: string
   label: string
   help: string
@@ -359,6 +371,7 @@ function ImageField({
     setUploadError("")
     const body = new FormData()
     body.set("file", file)
+    body.set("slug", slug || "evento")
     const response = await fetch("/api/admin/upload", { method: "POST", body })
     const data = await response.json().catch(() => ({}))
     setBusy(false)

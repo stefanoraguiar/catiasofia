@@ -1,139 +1,79 @@
 # Eventos · Cátia Sofia Rituais
 
-Events site for [Cátia Sofia](https://www.catiasofiarituais.com), to be served at `eventos.catiasofiarituais.com` and deployed on Vercel. The interface copy below is in European Portuguese, like the product.
+Events site for [Cátia Sofia](https://www.catiasofiarituais.com), served at `eventos.catiasofiarituais.com` and deployed on Vercel. There is no database. Events are JSON files in this repository. The interface is European Portuguese.
 
-Site de encontros da [Cátia Sofia](https://www.catiasofiarituais.com), para servir em `eventos.catiasofiarituais.com`.
+Um único modelo de página. A Cátia preenche campos com nome. O layout não muda.
 
-Um único modelo de página para todos os eventos (futuros e passados). A Cátia preenche campos com nome, no `/admin`. Não muda o layout.
+## How content is stored
 
-## O que está incluído
+Each event is `content/events/<slug>.json`, checked against the zod schema in `lib/event-schema.ts`. The public pages are generated from those files at build time and refresh about once an hour, so an event can move into Memória after it ends without a new edit.
 
-- Listagem pública: próximo encontro em destaque, cartões, secção Memória, e um estado vazio com a inscrição «avisa-me» (guardada na base de dados).
-- Página de evento com o modelo fixo, metadados, imagem Open Graph e JSON-LD `schema.org/Event`.
-- Inscrição gratuita, bilhete em euros (Stripe Checkout), donativo com mínimo e máximo, ou ligação externa.
-- Webhook Stripe que confirma a inscrição (`checkout.session.completed`, `checkout.session.async_payment_succeeded` e falhas assíncronas). A página de sucesso não marca o pagamento como pago.
-- Administração com entrada por email e palavra-passe (Auth.js), criar / editar / duplicar / apagar, estados rascunho / publicado / cancelado / adiado, inscrições com CSV, lista «avisa-me».
-- Upload de imagens preparado para Vercel Blob. Sem o token, cola-se um endereço https.
-- Textos da interface num só sítio (`lib/copy.ts`), em português europeu, para mais tarde acrescentar inglês.
-- Um evento de exemplo semeado (`evento-exemplo`), com todos os blocos preenchidos. Não há eventos reais.
+Images uploaded in the admin are committed next to the site, under `public/events/<slug>/`. A pasted `https://` address also works.
 
-## Arranque local
+The placeholder event is `content/events/evento-exemplo.json`. It is not a real gathering.
 
-Precisas de Node.js 22+ e de Postgres. Com Docker:
+## Local setup
 
-```bash
-docker compose up -d
-```
-
-Sem Docker, cria a base `eventos` e um utilizador com a mesma ligação do exemplo.
+Node.js 22+.
 
 ```bash
 cp .env.example .env
-# preenche AUTH_SECRET (openssl rand -base64 32) e ADMIN_PASSWORD
+# AUTH_SECRET=$(openssl rand -base64 32) and ADMIN_PASSWORD
 npm install
-npm run db:setup
 npm run dev
 ```
 
+Leave `CONTENT_WRITE_MODE=local` (or omit `GITHUB_TOKEN`). Saving writes the JSON file on disk. In `npm run dev`, reload the public page to see it. `npm run build`, `npm run lint` and `npm run typecheck` do not need Postgres.
+
 - Site: http://localhost:3000
-- Evento exemplo: http://localhost:3000/eventos/evento-exemplo
+- Example: http://localhost:3000/eventos/evento-exemplo
 - Admin: http://localhost:3000/admin/login
 
-`npm run db:setup` aplica as migrações e semeia o evento exemplo. Correr outra vez não reescreve um exemplo que já tenha sido editado. `npm run build` gera o cliente Prisma e compila. `npm run lint` e `npm run typecheck` verificam o código.
+The admin login is one password (`ADMIN_PASSWORD`). The session is an httpOnly cookie signed with `AUTH_SECRET` and lasts 14 days. A wrong password waits a second. After 8 failures the cookie locks login for 15 minutes. Clearing cookies resets the lock; the delay remains.
 
-Para a base da Neon no Vercel, `DATABASE_URL` é a ligação com pool e `DIRECT_URL` é a ligação direta (sem pool), usada só pelas migrações.
+## Environment variables
 
-## Variáveis de ambiente
+| Variable | Required | Use |
+| --- | --- | --- |
+| `AUTH_SECRET` | yes | Signs the admin session and the lock cookie |
+| `ADMIN_PASSWORD` | yes | The only password |
+| `NEXT_PUBLIC_SITE_URL` | yes | Public origin, no trailing slash |
+| `CONTENT_WRITE_MODE` | no | `local` or `github`. Defaults to `github` when `GITHUB_TOKEN` is set, otherwise `local` |
+| `GITHUB_TOKEN` | for GitHub saves | Fine-grained token, Contents read/write on this repo |
+| `GITHUB_REPO` | for GitHub saves | `owner/name` |
+| `GITHUB_BRANCH` | for GitHub saves | Branch Vercel deploys, usually `main` |
+| `STRIPE_SECRET_KEY` | for paid events | Restricted key. Checkout Sessions write to charge, read to list participants. Prices and Products write if `price_data` is refused |
+| `NEWSLETTER_FORM_ACTION` | no | URL that receives a form field `email`. Empty shows «Fala comigo» |
+| `FREE_SIGNUP_FORM_ACTION` | no | URL that receives `name`, `email` and `event`. Empty shows «Fala comigo» |
 
-| Variável | Uso |
-| --- | --- |
-| `DATABASE_URL` | Postgres (local, Neon, ou Marketplace) |
-| `DIRECT_URL` | Postgres direto, para `prisma migrate` |
-| `AUTH_SECRET` | Segredo do Auth.js |
-| `AUTH_URL` | Origem do site, sem barra no fim |
-| `ADMIN_EMAIL` | Email da Cátia para entrar |
-| `ADMIN_PASSWORD` | Palavra-passe da administração |
-| `NEXT_PUBLIC_SITE_URL` | Origem pública, usada em links e no sitemap |
-| `STRIPE_SECRET_KEY` | Chave secreta ou, de preferência, chave restrita `rk_` |
-| `STRIPE_WEBHOOK_SECRET` | Segredo de assinatura do webhook |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Não é usada pelo Checkout alojado. Fica reservada. |
-| `BLOB_READ_WRITE_TOKEN` | Vercel Blob, para enviar imagens |
+No `DATABASE_URL`. No Prisma. No Blob token. No webhook secret.
 
-Nada disto vai para o git. O ficheiro de exemplo é `.env.example`.
+Stripe Checkout does not send `payment_method_types` (dynamic payment methods). Stripe Tax stays off until there is an active tax registration. Sessions are tagged with metadata `eventSlug`, `attendeeName` and `attendeeEmail`. The participants screen searches Checkout Sessions with that slug. A paid, complete session counts as a place. The success page reads the Checkout Session from Stripe to show the online link; it does not store a registration. There is no webhook, because there is nothing local to update.
 
-### Stripe
+If two saves overlap, the GitHub file sha (or the local file hash) no longer matches and the admin asks Cátia to reload instead of overwriting.
 
-Pagamentos únicos com Checkout alojado, em euros. Não passamos `payment_method_types` (métodos dinâmicos, configurados no Dashboard). Não ligamos o Stripe Tax: só deve ser ativado depois de haver um registo fiscal ativo. Sem isso, o Stripe não cobra imposto e a página pode dar a ideia contrária.
+## Deploy on Vercel
 
-A chave restrita precisa de permissão de escrita em Checkout Sessions. Se a criação com `price_data` for recusada, acrescenta escrita em Prices e Products.
+1. Import this repository. Framework: Next.js. Build command: `npm run build`.
+2. Set `AUTH_SECRET`, `ADMIN_PASSWORD`, `NEXT_PUBLIC_SITE_URL=https://eventos.catiasofiarituais.com`.
+3. Create a fine-grained GitHub token for this repository only, with **Contents: Read and write**. Set `GITHUB_TOKEN`, `GITHUB_REPO`, `GITHUB_BRANCH=main`. Leave `CONTENT_WRITE_MODE` unset, or set it to `github`.
+4. Set `STRIPE_SECRET_KEY` when tickets or donations should charge. Add the webhook only if you later introduce a service that needs it. This app does not expose one.
+5. Add the domain `eventos.catiasofiarituais.com`.
 
-Webhook (obrigatório) em `https://eventos.catiasofiarituais.com/api/webhooks/stripe`, com estes eventos:
+Saving in the admin commits the JSON (and any uploaded image) to `GITHUB_BRANCH`. Vercel rebuilds from that push. The admin says the public site follows in about 1–2 minutes. A sha mismatch is shown as a conflict, not a silent overwrite.
 
-- `checkout.session.completed`
-- `checkout.session.async_payment_succeeded`
-- `checkout.session.async_payment_failed`
-- `checkout.session.expired`
+### DNS at PTISP / mydnspt
 
-Em local, com a [Stripe CLI](https://docs.stripe.com/stripe-cli):
+The main site stays on Squarespace. Only the `eventos` subdomain points at Vercel.
 
-```bash
-stripe listen --forward-to localhost:3000/api/webhooks/stripe
-```
-
-O segredo `whsec_...` que a CLI mostra entra em `STRIPE_WEBHOOK_SECRET`. Para desenvolvimento novo, um [sandbox](https://docs.stripe.com/sandboxes) isolado é preferível à conta de teste partilhada. A verificação da assinatura é obrigatória. Uma lista de IPs da Stripe no firewall é defesa extra, não substitui a assinatura.
-
-O lugar de um pagamento pendente fica reservado cerca de 45 minutos. A sessão de Checkout expira ao fim de 35 minutos. A ligação online, se existir, só aparece na página de confirmação depois de a inscrição estar confirmada.
-
-### Imagens
-
-Com `BLOB_READ_WRITE_TOKEN`, o formulário envia JPG, PNG, WEBP ou GIF até 4 MB para um Blob público. Sem o token, o campo aceita um URL.
-
-### Entrada da Cátia
-
-É uma conta só, com email e palavra-passe nas variáveis de ambiente. Não há ligação mágica por email porque ainda não há um serviço de correio configurado. A sessão dura 14 dias.
-
-## Deploy na Vercel
-
-1. Importar este repositório na Vercel. Framework: Next.js. O comando de build é `npm run build`.
-2. Criar Postgres no Marketplace (Neon) e copiar `DATABASE_URL` (pool) e a ligação direta para `DIRECT_URL`.
-3. Criar um Blob store e definir `BLOB_READ_WRITE_TOKEN`.
-4. Definir `AUTH_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `AUTH_URL` e `NEXT_PUBLIC_SITE_URL` (`https://eventos.catiasofiarituais.com`).
-5. Definir as chaves Stripe de teste, e o segredo do webhook depois de o endpoint existir.
-6. No primeiro deploy, as migrações não correm sozinhas. Depois de a base estar ligada:
-
-```bash
-npx prisma migrate deploy
-npx prisma db seed
-```
-
-Isto pode ser feito localmente com as variáveis de produção, ou num passo de release. O seed só cria o evento exemplo se o endereço `evento-exemplo` ainda não existir.
-
-7. No projeto Vercel, adicionar o domínio `eventos.catiasofiarituais.com`.
-
-### DNS na PTISP / mydnspt
-
-O site principal continua no Squarespace. Só o subdomínio `eventos` aponta para a Vercel.
-
-Na zona DNS de `catiasofiarituais.com`:
-
-| Tipo | Nome | Valor |
+| Type | Name | Value |
 | --- | --- | --- |
 | CNAME | `eventos` | `cname.vercel-dns.com` |
 
-Não alteres os registos do apex nem do `www`. Na Vercel, confirma o domínio quando o CNAME propagar. Se a Vercel mostrar outro destino para este projeto, usa esse valor no CNAME.
+Do not change the apex or `www` records. If Vercel shows a different CNAME target for this project, use that value.
 
-## O que ainda não está ligado
+## Extension points
 
-- Correio transacional das inscrições gratuitas. Nos bilhetes, o Stripe envia o recibo. Não há email nosso a dizer «estás inscrita».
-- As fontes Adobe do site principal (Orpheus Pro, Brandon Grotesque, Granville) não estão licenciadas aqui. O site usa Cormorant Garamond, Montserrat e Josefin Sans, por variáveis CSS, para um kit Adobe poder substituí-las.
-- O símbolo floral do cabeçalho é um substituto. Troca-se em `components/logo.tsx`.
-- Imposto: Stripe Tax desligado até haver registo fiscal.
-- Sem as chaves Stripe e o token do Blob, o build e a inscrição gratuita funcionam; o pagamento e o envio de ficheiros respondem com uma mensagem clara.
+Free on-site signups and the newsletter are not stored. `components/free-signup-slot.tsx` and `components/newsletter-block.tsx` post to `FREE_SIGNUP_FORM_ACTION` and `NEWSLETTER_FORM_ACTION` when those are set. Until then they show «Fala comigo». A free event can also use registration mode «ligação externa» and send people to another URL. No provider is chosen here.
 
-## O que precisamos para publicar
-
-- Projeto Vercel (ou acesso a um já existente) e o domínio na PTISP.
-- Base Neon (ou o `DATABASE_URL` / `DIRECT_URL`).
-- `AUTH_SECRET` e a palavra-passe de administração.
-- Conta Stripe em modo de teste, chave restrita, e o webhook com o segredo.
-- Token do Vercel Blob, quando quiserem enviar fotografias pelo formulário.
+The Adobe Fonts on the main site are not licensed for this app. Cormorant Garamond, Montserrat and Josefin Sans stand in, behind CSS variables. The floral mark is a placeholder in `components/logo.tsx`.
