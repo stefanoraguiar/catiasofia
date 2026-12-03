@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" role="img" aria-label="Ilustração de exemplo, flores sobre azul">
+  <rect width="1200" height="800" fill="#112F4A"/>
+  <circle cx="860" cy="300" r="210" fill="#F48A8A"/>
+  <circle cx="980" cy="470" r="90" fill="#F7F2EC" opacity="0.18"/>
+  <g fill="none" stroke="#F7F2EC" stroke-width="2" opacity="0.75">
+    <path d="M160 700 C 240 560, 250 430, 210 250"/>
+    <path d="M210 430 C 280 400, 330 360, 390 340"/>
+    <path d="M190 520 C 120 490, 90 430, 110 360"/>
+    <path d="M230 300 C 300 250, 340 180, 320 110"/>
+  </g>
+  <g fill="#F48A8A">
+    <ellipse cx="390" cy="330" rx="16" ry="34" transform="rotate(-25 390 330)"/>
+    <ellipse cx="430" cy="360" rx="16" ry="34" transform="rotate(35 430 360)"/>
+    <ellipse cx="410" cy="410" rx="16" ry="34" transform="rotate(100 410 410)"/>
+    <ellipse cx="350" cy="400" rx="16" ry="34" transform="rotate(160 350 400)"/>
+    <ellipse cx="340" cy="350" rx="16" ry="34" transform="rotate(220 340 350)"/>
+  </g>
+  <circle cx="390" cy="370" r="12" fill="#F7F2EC"/>
+  <g fill="#F7F2EC" opacity="0.9">
+    <circle cx="150" cy="180" r="4"/>
+    <circle cx="620" cy="140" r="3"/>
+    <circle cx="700" cy="620" r="3"/>
+  </g>
+</svg>

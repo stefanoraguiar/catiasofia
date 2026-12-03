@@ -1,0 +1,15 @@
+import "server-only"
+import { PrismaClient } from "@prisma/client"
+
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient }
+
+function createClient() {
+  return new PrismaClient({
+    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
+  })
+}
+
+export function db() {
+  if (!globalForPrisma.prisma) globalForPrisma.prisma = createClient()
+  return globalForPrisma.prisma
+}

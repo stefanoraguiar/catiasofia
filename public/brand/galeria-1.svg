@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Galeria de exemplo, círculo coral">
+  <rect width="800" height="600" fill="#F6F1EB"/>
+  <circle cx="520" cy="260" r="160" fill="#F48A8A"/>
+  <path d="M80 480 C 180 360, 240 300, 220 140" fill="none" stroke="#112F4A" stroke-width="3"/>
+  <circle cx="220" cy="160" r="18" fill="#112F4A"/>
+</svg>

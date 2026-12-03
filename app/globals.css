@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+/*
+  Free stand-ins for the main site's Adobe Fonts:
+  Cormorant Garamond for Orpheus Pro, Montserrat for Brandon Grotesque,
+  Josefin Sans for Granville. To use a licensed kit later, override
+  --font-cormorant, --font-montserrat and --font-josefin.
+*/
+
+@theme inline {
+  --font-sans: var(--font-montserrat), "Montserrat", "Avenir Next", sans-serif;
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-button: var(--font-josefin), "Josefin Sans", Futura, sans-serif;
+  --color-ink: #112f4a;
+  --color-muted: #4a6274;
+  --color-blush: #f48a8a;
+  --color-blush-deep: #e27878;
+  --color-paper: #f6f1eb;
+  --color-card: #fffdfb;
+  --color-line: #e4d9cf;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans), "Montserrat", sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-blush);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: #f8c9c9;
+  color: #112f4a;
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 80;
+  border-radius: 999px;
+  background: #112f4a;
+  color: white;
+  padding: 0.6rem 1rem;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+.btn {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #112f4a;
+  padding: 0.75rem 1.4rem;
+  font-family: var(--font-button), "Josefin Sans", sans-serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: white;
+  text-decoration: none;
+  transition: background 160ms ease;
+}
+
+.btn:hover {
+  background: #0c243b;
+}
+
+.btn-blush {
+  background: #f48a8a;
+  color: #112f4a;
+}
+
+.btn-blush:hover {
+  background: #e27878;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: #112f4a;
+  border: 1px solid #d9cdc2;
+}
+
+.btn-ghost:hover {
+  background: white;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+}
+
+.field {
+  width: 100%;
+  border: 1px solid #e4d9cf;
+  border-radius: 0.95rem;
+  background: white;
+  padding: 0.8rem 0.95rem;
+  color: #112f4a;
+}
+
+textarea.field {
+  min-height: 8rem;
+  resize: vertical;
+}
+
+.prose-event p + p {
+  margin-top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .btn {
+    transition: none;
+  }
+}
