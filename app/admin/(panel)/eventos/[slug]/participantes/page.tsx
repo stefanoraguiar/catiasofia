@@ -29,7 +29,7 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ s
         ) : null}
       </div>
       {"missing" in result ? <p className="mt-8">{copy.admin.registrationsMissing}</p> : null}
-      {"error" in result ? <p className="mt-8" role="alert">{copy.validation.generic}</p> : null}
+      {"error" in result ? <p className="mt-8" role="alert">{copy.admin.registrationsError}</p> : null}
       {"participants" in result && result.participants.length === 0 ? <p className="mt-8">{copy.admin.registrationsEmpty}</p> : null}
       {"participants" in result && result.participants.length > 0 ? (
         <div className="mt-6 overflow-x-auto rounded-3xl border border-line bg-card">

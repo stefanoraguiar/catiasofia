@@ -25,6 +25,10 @@ export function countsAsPlace(session: { payment_status: string | null; status: 
   return session.status === "complete" && session.payment_status === "paid"
 }
 
+export function sessionsForSlug(sessions: StripeSessionShape[], slug: string) {
+  return sessions.filter((session) => session.metadata?.eventSlug === slug)
+}
+
 export function mapSession(session: StripeSessionShape): Participant {
   return {
     id: session.id,

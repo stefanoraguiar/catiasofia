@@ -15,7 +15,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
       <header className="border-b border-line bg-card">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4">
           <Link href="/admin" aria-label={copy.admin.brand}>
-            <Logo compact />
+            <Logo />
           </Link>
           <nav className="flex flex-wrap items-center gap-4 text-sm">
             <Link className="underline-offset-4 hover:underline" href="/admin">{copy.admin.events}</Link>
