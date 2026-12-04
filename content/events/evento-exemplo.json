@@ -23,7 +23,7 @@
   "photo3Alt": "Ilustração de exemplo: um ramo e um círculo coral.",
   "photo3Caption": "Legenda de exemplo da foto 3.",
   "shortPitch": "Um dia para abrandar e voltar ao corpo. Esta frase é um exemplo do convite curto — substitui-a pela tua.",
-  "about": "Este texto é um exemplo do bloco «Sobre o evento». Quando criares um encontro real, escreve aqui, na primeira pessoa, o que vamos viver.\n\nImagina um dia lento à beira do rio, com tempo para chegar, para respirar e para estar em círculo. Não é uma aula. É um ritual de presença, feito de palavra, silêncio e pequenos gestos.\n\nNo final, levas menos pressa e um pouco mais de chão. Apaga este texto e escreve o teu.",
+  "about": "Este texto é um exemplo do bloco «Sobre o evento». Quando criares um encontro real, escreve aqui, na primeira pessoa, o que vamos viver.\r\n\r\nImagina um dia lento à beira do rio, com tempo para chegar, para respirar e para estar em círculo. Não é uma aula. É um ritual de presença, feito de palavra, silêncio e pequenos gestos.\r\n\r\nNo final, levas menos pressa e um pouco mais de chão. Apaga este texto e escreve o teu.",
   "programme": [
     {
       "time": "10:00",
@@ -41,7 +41,7 @@
       "description": "Fechamos o círculo e partimos. Exemplo."
     }
   ],
-  "whatToBring": "Um caderno\nÁgua\nUma manta, se quiseres sentar-te no chão\n\nEsta lista é de exemplo.",
+  "whatToBring": "Um caderno\r\nÁgua\r\nUma manta, se quiseres sentar-te no chão\r\n\r\nEsta lista é de exemplo.",
   "facilitators": [
     {
       "name": "Cátia Sofia (exemplo)",
