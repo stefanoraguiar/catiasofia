@@ -248,6 +248,7 @@ export const copy = {
     registrationsTitle: "Participantes",
     registrationsEmpty: "Ainda não há pagamentos neste encontro.",
     registrationsMissing: "A lista lê o Stripe. Os pagamentos ainda não estão configurados.",
+    registrationsError: "Não consegui carregar os participantes do Stripe.",
     registrationsNote: "Nome, email, valor e estado vêm das sessões de pagamento deste encontro.",
     export: "Descarregar CSV",
     back: "Voltar aos eventos",
