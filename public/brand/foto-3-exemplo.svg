@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="Ilustração de exemplo, ramo e círculo">
+  <rect width="1200" height="900" fill="#112F4A"/>
+  <circle cx="360" cy="460" r="180" fill="#F48A8A"/>
+  <path d="M520 760 C 640 620, 700 480, 980 220" fill="none" stroke="#F7F2EC" stroke-width="3"/>
+  <path d="M760 420 C 820 390, 860 340, 900 300" fill="none" stroke="#F7F2EC" stroke-width="2"/>
+  <circle cx="980" cy="210" r="14" fill="#F7F2EC"/>
+  <circle cx="900" cy="292" r="8" fill="#F48A8A"/>
+</svg>

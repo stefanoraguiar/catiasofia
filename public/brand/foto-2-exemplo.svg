@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" role="img" aria-label="Ilustração de exemplo, flor sobre papel">
+  <rect width="1200" height="900" fill="#F6F1EB"/>
+  <circle cx="760" cy="420" r="220" fill="#F48A8A"/>
+  <g fill="#112F4A">
+    <ellipse cx="620" cy="360" rx="28" ry="70" transform="rotate(-30 620 360)"/>
+    <ellipse cx="700" cy="300" rx="28" ry="70" transform="rotate(20 700 300)"/>
+    <ellipse cx="790" cy="330" rx="28" ry="70" transform="rotate(70 790 330)"/>
+    <ellipse cx="800" cy="430" rx="28" ry="70" transform="rotate(120 800 430)"/>
+    <ellipse cx="720" cy="490" rx="28" ry="70" transform="rotate(180 720 490)"/>
+  </g>
+  <circle cx="710" cy="400" r="22" fill="#F7F2EC"/>
+  <path d="M180 740 C 280 620, 360 560, 340 360" fill="none" stroke="#112F4A" stroke-width="3"/>
+</svg>

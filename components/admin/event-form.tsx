@@ -1,0 +1,443 @@
+"use client"
+
+import Image from "next/image"
+import { useActionState, useState } from "react"
+import { saveEvent } from "@/app/actions/admin"
+import { copy, eventFormats, eventStatuses, eventTypes, registrationModes } from "@/lib/copy"
+import { limits } from "@/lib/limits"
+import { slugify } from "@/lib/slug"
+import type {
+  ActionState,
+  EventFormValues,
+  Facilitator,
+  GalleryItem,
+  ProgrammeItem,
+  Testimonial,
+} from "@/lib/types"
+
+type Row<T> = T & { key: string }
+
+export function EventForm({
+  originalSlug,
+  fileSha,
+  initial,
+  saved = false,
+  writeMode,
+}: {
+  originalSlug: string | null
+  fileSha: string
+  initial: EventFormValues
+  saved?: boolean
+  writeMode: "local" | "github"
+}) {
+  const [state, action, pending] = useActionState(saveEvent, {} as ActionState)
+  const [values, setValues] = useState(initial)
+  const [slugTouched, setSlugTouched] = useState(Boolean(originalSlug))
+  const [programme, setProgramme] = useState<Row<ProgrammeItem>[]>(() => withKeys(initial.programme, "p"))
+  const [facilitators, setFacilitators] = useState<Row<Facilitator>[]>(() => withKeys(initial.facilitators, "f"))
+  const [gallery, setGallery] = useState<Row<GalleryItem>[]>(() => withKeys(initial.gallery, "g"))
+  const [testimonials, setTestimonials] = useState<Row<Testimonial>[]>(() => withKeys(initial.testimonials, "t"))
+
+  function set<K extends keyof EventFormValues>(key: K, value: EventFormValues[K]) {
+    setValues((current) => ({ ...current, [key]: value }))
+  }
+
+  return (
+    <form action={action} className="space-y-8 pb-24">
+      <input type="hidden" name="originalSlug" value={originalSlug ?? ""} />
+      <input type="hidden" name="fileSha" value={fileSha} />
+      {writeMode === "github" ? <p className="rounded-2xl bg-white px-4 py-3 text-sm">{copy.admin.liveNote}</p> : null}
+      {saved ? (
+        <p className="rounded-2xl bg-white px-4 py-3 text-sm" role="status">
+          {writeMode === "github" ? copy.admin.savedGithub : copy.admin.savedLocal}
+        </p>
+      ) : null}
+      {state.error ? <p className="rounded-2xl bg-blush/40 px-4 py-3 text-sm" role="alert">{state.error}</p> : null}
+      {state.fieldErrors && Object.keys(state.fieldErrors).length > 0 ? (
+        <div className="rounded-2xl bg-blush/40 px-4 py-3 text-sm" role="alert">
+          <p>{copy.admin.fix}</p>
+          <ul className="mt-2 list-disc pl-5">
+            {Object.entries(state.fieldErrors).map(([key, message]) => (
+              <li key={key}>{message}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <Section title={copy.admin.sections.identity}>
+        <TextField
+          name="title"
+          {...copy.admin.fields.title}
+          maxLength={limits.title}
+          required
+          value={values.title}
+          error={state.fieldErrors?.title}
+          onChange={(title) => {
+            set("title", title)
+            if (!slugTouched) set("slug", slugify(title))
+          }}
+        />
+        <TextField
+          name="slug"
+          {...copy.admin.fields.slug}
+          maxLength={limits.slug}
+          required
+          value={values.slug}
+          error={state.fieldErrors?.slug}
+          onChange={(slug) => {
+            setSlugTouched(true)
+            set("slug", slugify(slug))
+          }}
+        />
+        <TextField name="subtitle" {...copy.admin.fields.subtitle} maxLength={limits.subtitle} value={values.subtitle} onChange={(value) => set("subtitle", value)} />
+        <div className="grid gap-4 md:grid-cols-2">
+          <SelectField name="type" {...copy.admin.fields.type} value={values.type} onChange={(value) => set("type", value as EventFormValues["type"])} options={eventTypes.map((item) => [item, copy.types[item]])} />
+          <SelectField name="status" {...copy.admin.fields.status} value={values.status} onChange={(value) => set("status", value as EventFormValues["status"])} options={eventStatuses.map((item) => [item, copy.status[item]])} />
+        </div>
+        <TextField name="statusNote" {...copy.admin.fields.statusNote} maxLength={limits.statusNote} value={values.statusNote} onChange={(value) => set("statusNote", value)} />
+        <CheckField name="isExample" {...copy.admin.fields.isExample} checked={values.isExample} onChange={(checked) => set("isExample", checked)} />
+      </Section>
+
+      <Section title={copy.admin.sections.when}>
+        <div className="grid gap-4 md:grid-cols-2">
+          <TextField name="startAt" {...copy.admin.fields.startAt} type="datetime-local" required value={values.startAt} error={state.fieldErrors?.startAt} onChange={(value) => set("startAt", value)} />
+          <TextField name="endAt" {...copy.admin.fields.endAt} type="datetime-local" value={values.endAt} error={state.fieldErrors?.endAt} onChange={(value) => set("endAt", value)} />
+        </div>
+        <CheckField name="allDay" {...copy.admin.fields.allDay} checked={values.allDay} onChange={(checked) => set("allDay", checked)} />
+      </Section>
+
+      <Section title={copy.admin.sections.where}>
+        <SelectField name="format" {...copy.admin.fields.format} value={values.format} onChange={(value) => set("format", value as EventFormValues["format"])} options={eventFormats.map((item) => [item, copy.formats[item]])} />
+        <TextField name="venueName" {...copy.admin.fields.venueName} maxLength={limits.venueName} value={values.venueName} onChange={(value) => set("venueName", value)} />
+        <TextField name="venueAddress" {...copy.admin.fields.venueAddress} maxLength={limits.venueAddress} value={values.venueAddress} onChange={(value) => set("venueAddress", value)} />
+        <TextField name="venueCity" {...copy.admin.fields.venueCity} maxLength={limits.venueCity} value={values.venueCity} error={state.fieldErrors?.venueCity} onChange={(value) => set("venueCity", value)} />
+        <TextField name="onlineLink" {...copy.admin.fields.onlineLink} maxLength={limits.onlineLink} type="url" value={values.onlineLink} error={state.fieldErrors?.onlineLink} onChange={(value) => set("onlineLink", value)} />
+      </Section>
+
+      <Section title={copy.admin.sections.hero}>
+        <div id="imagens" className="space-y-4">
+          <ImageField slug={values.slug} name="heroImageUrl" {...copy.admin.fields.heroImageUrl} maxLength={limits.heroImageUrl} required value={values.heroImageUrl} error={state.fieldErrors?.heroImageUrl} onChange={(value) => set("heroImageUrl", value)} />
+          <TextField name="heroImageAlt" {...copy.admin.fields.heroImageAlt} maxLength={limits.heroImageAlt} required value={values.heroImageAlt} error={state.fieldErrors?.heroImageAlt} onChange={(value) => set("heroImageAlt", value)} />
+          <ImageField slug={values.slug} name="photo2Url" {...copy.admin.fields.photo2Url} maxLength={limits.photoUrl} value={values.photo2Url} error={state.fieldErrors?.photo2Url} onChange={(value) => set("photo2Url", value)} onRemove={() => { set("photo2Url", ""); set("photo2Alt", ""); set("photo2Caption", "") }} />
+          <TextField name="photo2Alt" {...copy.admin.fields.photo2Alt} maxLength={limits.photoAlt} value={values.photo2Alt} error={state.fieldErrors?.photo2Alt} onChange={(value) => set("photo2Alt", value)} />
+          <TextField name="photo2Caption" {...copy.admin.fields.photo2Caption} maxLength={limits.photoCaption} value={values.photo2Caption} onChange={(value) => set("photo2Caption", value)} />
+          <ImageField slug={values.slug} name="photo3Url" {...copy.admin.fields.photo3Url} maxLength={limits.photoUrl} value={values.photo3Url} error={state.fieldErrors?.photo3Url} onChange={(value) => set("photo3Url", value)} onRemove={() => { set("photo3Url", ""); set("photo3Alt", ""); set("photo3Caption", "") }} />
+          <TextField name="photo3Alt" {...copy.admin.fields.photo3Alt} maxLength={limits.photoAlt} value={values.photo3Alt} error={state.fieldErrors?.photo3Alt} onChange={(value) => set("photo3Alt", value)} />
+          <TextField name="photo3Caption" {...copy.admin.fields.photo3Caption} maxLength={limits.photoCaption} value={values.photo3Caption} onChange={(value) => set("photo3Caption", value)} />
+        </div>
+      </Section>
+
+      <Section title={copy.admin.sections.pitch}>
+        <TextField name="shortPitch" {...copy.admin.fields.shortPitch} maxLength={limits.shortPitch} multiline value={values.shortPitch} error={state.fieldErrors?.shortPitch} onChange={(value) => set("shortPitch", value)} />
+      </Section>
+
+      <Section title={copy.admin.sections.about}>
+        <TextField name="about" {...copy.admin.fields.about} maxLength={limits.about} multiline value={values.about} onChange={(value) => set("about", value)} />
+      </Section>
+
+      <Section title={copy.admin.sections.programme}>
+        {programme.map((item, index) => (
+          <fieldset key={item.key} className="space-y-3 rounded-2xl border border-line bg-white p-4">
+            <legend className="px-1 text-sm">{index + 1}</legend>
+            <TextField name={`programme.${index}.time`} {...copy.admin.fields.programmeTime} maxLength={limits.programmeTime} value={item.time} onChange={(time) => updateRow(setProgramme, index, { time })} />
+            <TextField name={`programme.${index}.title`} {...copy.admin.fields.programmeTitle} maxLength={limits.programmeTitle} value={item.title} onChange={(title) => updateRow(setProgramme, index, { title })} />
+            <TextField name={`programme.${index}.description`} {...copy.admin.fields.programmeDescription} maxLength={limits.programmeDescription} multiline value={item.description} onChange={(description) => updateRow(setProgramme, index, { description })} />
+            <button type="button" className="text-sm underline" onClick={() => removeRow(setProgramme, index)}>{copy.admin.remove}</button>
+          </fieldset>
+        ))}
+        <button type="button" className="btn btn-ghost" disabled={programme.length >= limits.programmeMax} onClick={() => addRow(setProgramme, { time: "", title: "", description: "" }, "p")}>
+          {copy.admin.addProgramme}
+        </button>
+      </Section>
+
+      <Section title={copy.admin.sections.bring}>
+        <TextField name="whatToBring" {...copy.admin.fields.whatToBring} maxLength={limits.whatToBring} multiline value={values.whatToBring} onChange={(value) => set("whatToBring", value)} />
+      </Section>
+
+      <Section title={copy.admin.sections.people}>
+        {facilitators.map((item, index) => (
+          <fieldset key={item.key} className="space-y-3 rounded-2xl border border-line bg-white p-4">
+            <legend className="px-1 text-sm">{index + 1}</legend>
+            <TextField name={`facilitators.${index}.name`} {...copy.admin.fields.facilitatorName} maxLength={limits.facilitatorName} value={item.name} onChange={(name) => updateRow(setFacilitators, index, { name })} />
+            <ImageField slug={values.slug} name={`facilitators.${index}.photoUrl`} {...copy.admin.fields.facilitatorPhoto} maxLength={limits.facilitatorPhoto} value={item.photoUrl} onChange={(photoUrl) => updateRow(setFacilitators, index, { photoUrl })} />
+            <TextField name={`facilitators.${index}.bio`} {...copy.admin.fields.facilitatorBio} maxLength={limits.facilitatorBio} multiline value={item.bio} onChange={(bio) => updateRow(setFacilitators, index, { bio })} />
+            <button type="button" className="text-sm underline" onClick={() => removeRow(setFacilitators, index)}>{copy.admin.remove}</button>
+          </fieldset>
+        ))}
+        <button type="button" className="btn btn-ghost" disabled={facilitators.length >= limits.facilitatorMax} onClick={() => addRow(setFacilitators, { name: "", photoUrl: "", bio: "" }, "f")}>
+          {copy.admin.addFacilitator}
+        </button>
+      </Section>
+
+      <Section title={copy.admin.sections.price}>
+        <TextField name="priceLabel" {...copy.admin.fields.priceLabel} maxLength={limits.priceLabel} value={values.priceLabel} onChange={(value) => set("priceLabel", value)} />
+        <TextField name="priceDetails" {...copy.admin.fields.priceDetails} maxLength={limits.priceDetails} multiline value={values.priceDetails} onChange={(value) => set("priceDetails", value)} />
+        <div className="grid gap-4 md:grid-cols-3">
+          <TextField name="priceAmount" {...copy.admin.fields.priceAmount} inputMode="decimal" value={values.priceAmount} error={state.fieldErrors?.priceAmount} onChange={(value) => set("priceAmount", value)} />
+          <TextField name="donationMin" {...copy.admin.fields.donationMin} inputMode="decimal" value={values.donationMin} error={state.fieldErrors?.donationMin} onChange={(value) => set("donationMin", value)} />
+          <TextField name="donationMax" {...copy.admin.fields.donationMax} inputMode="decimal" value={values.donationMax} error={state.fieldErrors?.donationMax} onChange={(value) => set("donationMax", value)} />
+        </div>
+      </Section>
+
+      <Section title={copy.admin.sections.cta}>
+        <TextField name="ctaLabel" {...copy.admin.fields.ctaLabel} maxLength={limits.ctaLabel} value={values.ctaLabel} onChange={(value) => set("ctaLabel", value)} />
+        <SelectField name="registrationMode" {...copy.admin.fields.registrationMode} value={values.registrationMode} onChange={(value) => set("registrationMode", value as EventFormValues["registrationMode"])} options={registrationModes.map((item) => [item, copy.modes[item]])} />
+        <TextField name="externalUrl" {...copy.admin.fields.externalUrl} maxLength={limits.externalUrl} type="url" value={values.externalUrl} error={state.fieldErrors?.externalUrl} onChange={(value) => set("externalUrl", value)} />
+      </Section>
+
+      <Section title={copy.admin.sections.capacity}>
+        <TextField name="capacity" {...copy.admin.fields.capacity} inputMode="numeric" value={values.capacity} error={state.fieldErrors?.capacity} onChange={(value) => set("capacity", value)} />
+      </Section>
+
+      <Section title={copy.admin.sections.memory}>
+        <p className="text-sm text-muted">{copy.admin.fields.galleryUrl.help}</p>
+        {gallery.map((item, index) => (
+          <fieldset key={item.key} className="space-y-3 rounded-2xl border border-line bg-white p-4">
+            <legend className="px-1 text-sm">{index + 1}</legend>
+            <ImageField slug={values.slug} name={`gallery.${index}.url`} {...copy.admin.fields.galleryUrl} maxLength={limits.galleryUrl} value={item.url} onChange={(url) => updateRow(setGallery, index, { url })} />
+            <TextField name={`gallery.${index}.alt`} {...copy.admin.fields.galleryAlt} maxLength={limits.galleryAlt} value={item.alt} onChange={(alt) => updateRow(setGallery, index, { alt })} />
+            <button type="button" className="text-sm underline" onClick={() => removeRow(setGallery, index)}>{copy.admin.remove}</button>
+          </fieldset>
+        ))}
+        <button type="button" className="btn btn-ghost" disabled={gallery.length >= limits.galleryMax} onClick={() => addRow(setGallery, { url: "", alt: "" }, "g")}>
+          {copy.admin.addGallery}
+        </button>
+        {testimonials.map((item, index) => (
+          <fieldset key={item.key} className="space-y-3 rounded-2xl border border-line bg-white p-4">
+            <legend className="px-1 text-sm">{copy.admin.fields.testimonialQuote.label} {index + 1}</legend>
+            <TextField name={`testimonials.${index}.quote`} {...copy.admin.fields.testimonialQuote} maxLength={limits.testimonialQuote} multiline value={item.quote} onChange={(quote) => updateRow(setTestimonials, index, { quote })} />
+            <TextField name={`testimonials.${index}.author`} {...copy.admin.fields.testimonialAuthor} maxLength={limits.testimonialAuthor} value={item.author} onChange={(author) => updateRow(setTestimonials, index, { author })} />
+            <TextField name={`testimonials.${index}.detail`} {...copy.admin.fields.testimonialDetail} maxLength={limits.testimonialDetail} value={item.detail} onChange={(detail) => updateRow(setTestimonials, index, { detail })} />
+            <button type="button" className="text-sm underline" onClick={() => removeRow(setTestimonials, index)}>{copy.admin.remove}</button>
+          </fieldset>
+        ))}
+        <button type="button" className="btn btn-ghost" disabled={testimonials.length >= limits.testimonialMax} onClick={() => addRow(setTestimonials, { quote: "", author: "", detail: "" }, "t")}>
+          {copy.admin.addTestimonial}
+        </button>
+      </Section>
+
+      <Section title={copy.admin.sections.seo}>
+        <TextField name="seoTitle" {...copy.admin.fields.seoTitle} maxLength={limits.seoTitle} value={values.seoTitle} onChange={(value) => set("seoTitle", value)} />
+        <TextField name="seoDescription" {...copy.admin.fields.seoDescription} maxLength={limits.seoDescription} multiline value={values.seoDescription} onChange={(value) => set("seoDescription", value)} />
+        <ImageField slug={values.slug} name="ogImageUrl" {...copy.admin.fields.ogImageUrl} maxLength={limits.ogImageUrl} value={values.ogImageUrl} error={state.fieldErrors?.ogImageUrl} onChange={(value) => set("ogImageUrl", value)} />
+      </Section>
+
+      <div className="sticky bottom-3 z-20">
+        <button className="btn w-full shadow-lg md:w-auto" type="submit" disabled={pending}>
+          {pending ? copy.admin.saving : copy.admin.save}
+        </button>
+      </div>
+    </form>
+  )
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-4 rounded-3xl border border-line bg-card p-5 md:p-6">
+      <h2 className="font-serif text-3xl">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function TextField({
+  name,
+  label,
+  help,
+  value,
+  onChange,
+  maxLength,
+  error,
+  multiline = false,
+  type = "text",
+  required = false,
+  inputMode,
+}: {
+  name: string
+  label: string
+  help: string
+  value: string
+  onChange: (value: string) => void
+  maxLength?: number
+  error?: string
+  multiline?: boolean
+  type?: string
+  required?: boolean
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"]
+}) {
+  const id = name.replaceAll(".", "-")
+  const described = `${id}-help`
+  const shared = {
+    id,
+    name,
+    value,
+    required,
+    maxLength,
+    "aria-describedby": described,
+    "aria-invalid": error ? true : undefined,
+    className: "field mt-2",
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.target.value),
+  }
+  return (
+    <label className="block text-sm" htmlFor={id}>
+      <span className="flex items-baseline justify-between gap-3">
+        <span>{label}</span>
+        {maxLength ? <span className="text-xs text-muted">{value.length}/{maxLength}</span> : null}
+      </span>
+      <span id={described} className="mt-1 block text-muted">{help}</span>
+      {multiline ? <textarea {...shared} /> : <input {...shared} type={type} inputMode={inputMode} />}
+      {error ? <span className="mt-1 block" role="alert">{error}</span> : null}
+    </label>
+  )
+}
+
+function SelectField({
+  name,
+  label,
+  help,
+  value,
+  onChange,
+  options,
+}: {
+  name: string
+  label: string
+  help: string
+  value: string
+  onChange: (value: string) => void
+  options: [string, string][]
+}) {
+  const id = name
+  return (
+    <label className="block text-sm" htmlFor={id}>
+      {label}
+      <span className="mt-1 block text-muted">{help}</span>
+      <select id={id} name={name} value={value} className="field mt-2" onChange={(event) => onChange(event.target.value)}>
+        {options.map(([optionValue, optionLabel]) => (
+          <option key={optionValue} value={optionValue}>{optionLabel}</option>
+        ))}
+      </select>
+    </label>
+  )
+}
+
+function CheckField({
+  name,
+  label,
+  help,
+  checked,
+  onChange,
+}: {
+  name: string
+  label: string
+  help: string
+  checked: boolean
+  onChange: (checked: boolean) => void
+}) {
+  return (
+    <label className="flex items-start gap-3 text-sm">
+      <input
+        className="mt-1 h-4 w-4"
+        type="checkbox"
+        name={name}
+        value="true"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span>
+        <span className="block">{label}</span>
+        <span className="text-muted">{help}</span>
+      </span>
+    </label>
+  )
+}
+
+function ImageField({
+  slug,
+  name,
+  label,
+  help,
+  value,
+  onChange,
+  onRemove,
+  maxLength,
+  required = false,
+  error,
+}: {
+  slug: string
+  name: string
+  label: string
+  help: string
+  value: string
+  onChange: (value: string) => void
+  onRemove?: () => void
+  maxLength: number
+  required?: boolean
+  error?: string
+}) {
+  const [busy, setBusy] = useState(false)
+  const [uploadError, setUploadError] = useState("")
+  const id = name.replaceAll(".", "-")
+
+  async function upload(file: File) {
+    setBusy(true)
+    setUploadError("")
+    const body = new FormData()
+    body.set("file", file)
+    body.set("slug", slug || "evento")
+    const response = await fetch("/api/admin/upload", { method: "POST", body })
+    const data = await response.json().catch(() => ({}))
+    setBusy(false)
+    if (!response.ok || !data.url) {
+      setUploadError(data.error || copy.admin.uploadFailed)
+      return
+    }
+    onChange(data.url)
+  }
+
+  return (
+    <div className="text-sm">
+      <TextField name={name} label={label} help={`${help} ${copy.admin.uploadHelp}`} maxLength={maxLength} required={required} value={value} error={error || uploadError} onChange={onChange} />
+      <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-sm underline" htmlFor={`${id}-file`}>
+        {busy ? copy.admin.uploading : copy.admin.upload}
+        <input
+          id={`${id}-file`}
+          className="sr-only"
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            if (file) void upload(file)
+          }}
+        />
+      </label>
+      {value ? (
+        <Image src={value} alt="" width={176} height={112} className="mt-3 h-28 w-44 rounded-xl object-cover" unoptimized />
+      ) : null}
+      {onRemove && value ? (
+        <button type="button" className="mt-2 block text-sm underline" onClick={onRemove}>
+          {copy.admin.fields.removePhoto}
+        </button>
+      ) : null}
+    </div>
+  )
+}
+
+function withKeys<T>(items: T[], prefix: string): Row<T>[] {
+  return items.map((item, index) => ({ ...item, key: `${prefix}-${index}` }))
+}
+
+function updateRow<T>(setRows: React.Dispatch<React.SetStateAction<Row<T>[]>>, index: number, patch: Partial<T>) {
+  setRows((rows) => rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)))
+}
+
+function removeRow<T>(setRows: React.Dispatch<React.SetStateAction<Row<T>[]>>, index: number) {
+  setRows((rows) => rows.filter((_, rowIndex) => rowIndex !== index))
+}
+
+function addRow<T>(setRows: React.Dispatch<React.SetStateAction<Row<T>[]>>, item: T, prefix: string) {
+  setRows((rows) => [...rows, { ...item, key: `${prefix}-${rows.length}-${itemKey()}` }])
+}
+
+function itemKey() {
+  return Math.random().toString(36).slice(2, 8)
+}

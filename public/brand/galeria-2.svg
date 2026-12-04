@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Galeria de exemplo, linha e flor">
+  <rect width="800" height="600" fill="#112F4A"/>
+  <circle cx="250" cy="320" r="120" fill="#F48A8A"/>
+  <path d="M430 500 C 520 390, 560 280, 700 180" fill="none" stroke="#F7F2EC" stroke-width="3"/>
+  <circle cx="700" cy="170" r="10" fill="#F7F2EC"/>
+</svg>
