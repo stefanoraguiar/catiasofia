@@ -11,10 +11,10 @@ export function SiteHeader() {
           <Logo />
         </Link>
         <nav aria-label={copy.meta.siteName} className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
-          <Link className="underline-offset-4 hover:underline" href="/#encontros">
+          <Link className="underline-offset-4 hover:underline" href="/eventos">
             {copy.nav.events}
           </Link>
-          <Link className="underline-offset-4 hover:underline" href="/#memoria">
+          <Link className="underline-offset-4 hover:underline" href="/eventos#memoria">
             {copy.nav.memory}
           </Link>
           <a className="underline-offset-4 hover:underline" href={CONTACT_PAGE}>

@@ -54,8 +54,14 @@ export const storedEventSchema = z.object({
   venueAddress: z.string().max(limits.venueAddress),
   venueCity: z.string().max(limits.venueCity),
   onlineLink: z.string().max(limits.onlineLink),
-  heroImageUrl: z.string().max(limits.heroImageUrl),
-  heroImageAlt: z.string().max(limits.heroImageAlt),
+  heroImageUrl: z.string().trim().min(1).max(limits.heroImageUrl),
+  heroImageAlt: z.string().trim().min(1).max(limits.heroImageAlt),
+  photo2Url: z.string().max(limits.photoUrl),
+  photo2Alt: z.string().max(limits.photoAlt),
+  photo2Caption: z.string().max(limits.photoCaption),
+  photo3Url: z.string().max(limits.photoUrl),
+  photo3Alt: z.string().max(limits.photoAlt),
+  photo3Caption: z.string().max(limits.photoCaption),
   shortPitch: z.string().max(limits.shortPitch),
   about: z.string().max(limits.about),
   programme: z.array(programmeItem).max(limits.programmeMax),
@@ -78,6 +84,21 @@ export const storedEventSchema = z.object({
 })
 
 export type StoredEvent = z.infer<typeof storedEventSchema>
+
+const photoDefaults = {
+  photo2Url: "",
+  photo2Alt: "",
+  photo2Caption: "",
+  photo3Url: "",
+  photo3Alt: "",
+  photo3Caption: "",
+}
+
+/** Older files may omit the optional photo slots. The hero stays required. */
+export function normalizeStoredEvent(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value
+  return { ...photoDefaults, ...(value as Record<string, unknown>) }
+}
 
 export function serializeEvent(event: StoredEvent) {
   return `${JSON.stringify(event, null, 2)}\n`
@@ -171,6 +192,12 @@ export function parseEventForm(formData: FormData):
     onlineLink: str(formData, "onlineLink").trim(),
     heroImageUrl: str(formData, "heroImageUrl").trim(),
     heroImageAlt: str(formData, "heroImageAlt"),
+    photo2Url: str(formData, "photo2Url").trim(),
+    photo2Alt: str(formData, "photo2Alt"),
+    photo2Caption: str(formData, "photo2Caption"),
+    photo3Url: str(formData, "photo3Url").trim(),
+    photo3Alt: str(formData, "photo3Alt"),
+    photo3Caption: str(formData, "photo3Caption"),
     shortPitch: str(formData, "shortPitch"),
     about: str(formData, "about"),
     whatToBring: str(formData, "whatToBring"),
@@ -205,8 +232,14 @@ export function parseEventForm(formData: FormData):
     venueAddress: text(limits.venueAddress),
     venueCity: text(limits.venueCity),
     onlineLink: z.string().max(limits.onlineLink),
-    heroImageUrl: z.string().max(limits.heroImageUrl),
-    heroImageAlt: text(limits.heroImageAlt),
+    heroImageUrl: z.string().trim().min(1, copy.validation.heroImage).max(limits.heroImageUrl),
+    heroImageAlt: text(limits.heroImageAlt).min(1, copy.validation.heroAlt),
+    photo2Url: z.string().max(limits.photoUrl),
+    photo2Alt: text(limits.photoAlt),
+    photo2Caption: text(limits.photoCaption),
+    photo3Url: z.string().max(limits.photoUrl),
+    photo3Alt: text(limits.photoAlt),
+    photo3Caption: text(limits.photoCaption),
     shortPitch: text(limits.shortPitch),
     about: text(limits.about),
     whatToBring: text(limits.whatToBring),
@@ -230,9 +263,10 @@ export function parseEventForm(formData: FormData):
     }
     if (data.onlineLink && !isHttpUrl(data.onlineLink)) ctx.addIssue({ code: "custom", path: ["onlineLink"], message: copy.validation.onlineLink })
     if (data.externalUrl && !isHttpUrl(data.externalUrl)) ctx.addIssue({ code: "custom", path: ["externalUrl"], message: copy.validation.externalUrl })
-    for (const key of ["heroImageUrl", "ogImageUrl"] as const) {
-      if (!isAssetUrl(data[key])) ctx.addIssue({ code: "custom", path: [key], message: copy.validation.imageUrl })
-    }
+    if (!isAssetUrl(data.heroImageUrl)) ctx.addIssue({ code: "custom", path: ["heroImageUrl"], message: copy.validation.imageUrl })
+    if (data.ogImageUrl && !isAssetUrl(data.ogImageUrl)) ctx.addIssue({ code: "custom", path: ["ogImageUrl"], message: copy.validation.imageUrl })
+    refineOptionalPhoto(data, ctx, "photo2")
+    refineOptionalPhoto(data, ctx, "photo3")
     data.programme.forEach((item, index) => {
       if (!item.title) ctx.addIssue({ code: "custom", path: ["programme", index, "title"], message: copy.validation.programmeTitle })
     })
@@ -287,6 +321,19 @@ export function parseEventForm(formData: FormData):
   return { ok: true, data: stored }
 }
 
+function refineOptionalPhoto(
+  data: { photo2Url: string; photo2Alt: string; photo2Caption: string; photo3Url: string; photo3Alt: string; photo3Caption: string },
+  ctx: z.RefinementCtx,
+  slot: "photo2" | "photo3",
+) {
+  const url = data[`${slot}Url`]
+  const alt = data[`${slot}Alt`]
+  const caption = data[`${slot}Caption`]
+  if (url && !isAssetUrl(url)) ctx.addIssue({ code: "custom", path: [`${slot}Url`], message: copy.validation.imageUrl })
+  if (url && !alt.trim()) ctx.addIssue({ code: "custom", path: [`${slot}Alt`], message: copy.validation.photoAlt })
+  if (!url && (alt.trim() || caption.trim())) ctx.addIssue({ code: "custom", path: [`${slot}Url`], message: copy.validation.photoNeedsImage })
+}
+
 function readMoney(raw: string, key: string, fieldErrors: Record<string, string>) {
   if (!raw.trim()) return null
   const cents = eurosToCents(raw)
@@ -330,6 +377,12 @@ export function formValuesFromEvent(event: StoredEvent): EventFormValues {
     onlineLink: event.onlineLink,
     heroImageUrl: event.heroImageUrl,
     heroImageAlt: event.heroImageAlt,
+    photo2Url: event.photo2Url,
+    photo2Alt: event.photo2Alt,
+    photo2Caption: event.photo2Caption,
+    photo3Url: event.photo3Url,
+    photo3Alt: event.photo3Alt,
+    photo3Caption: event.photo3Caption,
     shortPitch: event.shortPitch,
     about: event.about,
     programme: event.programme.length ? event.programme : [{ time: "", title: "", description: "" }],

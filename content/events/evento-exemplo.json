@@ -16,6 +16,12 @@
   "onlineLink": "https://exemplo.catiasofiarituais.com/encontro",
   "heroImageUrl": "/brand/hero-exemplo.svg",
   "heroImageAlt": "Ilustração de exemplo: flores e um círculo coral sobre azul.",
+  "photo2Url": "/brand/foto-2-exemplo.svg",
+  "photo2Alt": "Ilustração de exemplo: uma flor sobre papel.",
+  "photo2Caption": "Legenda de exemplo da foto 2. Substitui ou apaga.",
+  "photo3Url": "/brand/foto-3-exemplo.svg",
+  "photo3Alt": "Ilustração de exemplo: um ramo e um círculo coral.",
+  "photo3Caption": "Legenda de exemplo da foto 3.",
   "shortPitch": "Um dia para abrandar e voltar ao corpo. Esta frase é um exemplo do convite curto — substitui-a pela tua.",
   "about": "Este texto é um exemplo do bloco «Sobre o evento». Quando criares um encontro real, escreve aqui, na primeira pessoa, o que vamos viver.\n\nImagina um dia lento à beira do rio, com tempo para chegar, para respirar e para estar em círculo. Não é uma aula. É um ritual de presença, feito de palavra, silêncio e pequenos gestos.\n\nNo final, levas menos pressa e um pouco mais de chão. Apaga este texto e escreve o teu.",
   "programme": [

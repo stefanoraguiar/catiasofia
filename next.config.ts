@@ -17,6 +17,7 @@ const contentSecurityPolicy = [
 const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/": ["./content/events/**/*"],
+    "/eventos": ["./content/events/**/*"],
     "/eventos/[slug]": ["./content/events/**/*"],
     "/eventos/[slug]/opengraph-image": ["./content/events/**/*"],
     "/sitemap.xml": ["./content/events/**/*"],

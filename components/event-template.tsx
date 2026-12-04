@@ -78,6 +78,8 @@ export function EventTemplate({
 
         {event.shortPitch ? <p className="mt-8 text-lg leading-relaxed">{event.shortPitch}</p> : null}
 
+        <SpotPhoto url={event.photo2Url} alt={event.photo2Alt} caption={event.photo2Caption} />
+
         <div className="mt-8">
           <RegistrationPanel
             slug={event.slug}
@@ -101,6 +103,8 @@ export function EventTemplate({
             <div className="prose-event whitespace-pre-line leading-relaxed">{event.about}</div>
           </Block>
         ) : null}
+
+        <SpotPhoto url={event.photo3Url} alt={event.photo3Alt} caption={event.photo3Caption} />
 
         {event.programme.length > 0 ? (
           <Block title={copy.event.programme}>
@@ -229,13 +233,25 @@ export function EventTemplate({
             <a className="btn btn-ghost" href={CONTACT_PAGE}>
               {copy.nav.talk}
             </a>
-            <Link className="btn btn-ghost" href="/#encontros">
+            <Link className="btn btn-ghost" href="/eventos">
               {copy.nav.events}
             </Link>
           </div>
         </div>
       </div>
     </article>
+  )
+}
+
+function SpotPhoto({ url, alt, caption }: { url: string; alt: string; caption: string }) {
+  if (!url) return null
+  return (
+    <figure className="mt-8">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-ink">
+        <Image src={url} alt={alt} fill sizes="(min-width: 768px) 720px, 100vw" className="object-cover" unoptimized />
+      </div>
+      {caption ? <figcaption className="mt-3 text-sm text-muted">{caption}</figcaption> : null}
+    </figure>
   )
 }
 

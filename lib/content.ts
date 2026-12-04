@@ -5,7 +5,7 @@ import { mkdir, readdir, readFile, unlink, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { copy } from "@/lib/copy"
 import { contentWriteMode } from "@/lib/content-mode"
-import { serializeEvent, storedEventSchema, type StoredEvent } from "@/lib/event-schema"
+import { normalizeStoredEvent, serializeEvent, storedEventSchema, type StoredEvent } from "@/lib/event-schema"
 import { deleteGithubFile, listGithubDirectory, readGithubFile, writeGithubFile } from "@/lib/github"
 
 const EVENTS_DIR = "content/events"
@@ -23,7 +23,7 @@ function hashText(text: string) {
 }
 
 function parseStored(text: string, filename: string): StoredEvent {
-  const parsed = storedEventSchema.safeParse(JSON.parse(text))
+  const parsed = storedEventSchema.safeParse(normalizeStoredEvent(JSON.parse(text)))
   if (!parsed.success) throw new Error(`Evento inválido em ${filename}`)
   return parsed.data
 }

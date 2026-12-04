@@ -6,7 +6,15 @@ Um único modelo de página. A Cátia preenche campos com nome. O layout não mu
 
 ## How content is stored
 
-Each event is `content/events/<slug>.json`, checked against the zod schema in `lib/event-schema.ts`. The public pages are generated from those files at build time and refresh about once an hour, so an event can move into Memória after it ends without a new edit.
+Each event is `content/events/<slug>.json`, checked against the zod schema in `lib/event-schema.ts`.
+
+Three fixed image slots live in that file:
+
+- **Imagem principal** (`heroImageUrl` + `heroImageAlt`) is required. It is the hero on the event page and the card image on `/eventos`, for upcoming and past events.
+- **Foto 2** (`photo2Url`, `photo2Alt`, optional `photo2Caption`) sits beside the registration area. Leave the URL empty and the slot disappears.
+- **Foto 3** (`photo3Url`, `photo3Alt`, optional `photo3Caption`) sits after «Sobre o evento». Same rule: empty means hidden.
+
+Older files without `photo2*` / `photo3*` still load; those slots stay empty. A file with no hero image fails validation and will not publish. The public pages are generated from those files at build time and refresh about once an hour, so an event can move into Memória after it ends without a new edit.
 
 Images uploaded in the admin are committed next to the site, under `public/events/<slug>/`. A pasted `https://` address also works.
 

@@ -115,8 +115,16 @@ export function EventForm({
       </Section>
 
       <Section title={copy.admin.sections.hero}>
-        <ImageField slug={values.slug} name="heroImageUrl" {...copy.admin.fields.heroImageUrl} maxLength={limits.heroImageUrl} value={values.heroImageUrl} error={state.fieldErrors?.heroImageUrl} onChange={(value) => set("heroImageUrl", value)} />
-        <TextField name="heroImageAlt" {...copy.admin.fields.heroImageAlt} maxLength={limits.heroImageAlt} value={values.heroImageAlt} onChange={(value) => set("heroImageAlt", value)} />
+        <div id="imagens" className="space-y-4">
+          <ImageField slug={values.slug} name="heroImageUrl" {...copy.admin.fields.heroImageUrl} maxLength={limits.heroImageUrl} required value={values.heroImageUrl} error={state.fieldErrors?.heroImageUrl} onChange={(value) => set("heroImageUrl", value)} />
+          <TextField name="heroImageAlt" {...copy.admin.fields.heroImageAlt} maxLength={limits.heroImageAlt} required value={values.heroImageAlt} error={state.fieldErrors?.heroImageAlt} onChange={(value) => set("heroImageAlt", value)} />
+          <ImageField slug={values.slug} name="photo2Url" {...copy.admin.fields.photo2Url} maxLength={limits.photoUrl} value={values.photo2Url} error={state.fieldErrors?.photo2Url} onChange={(value) => set("photo2Url", value)} onRemove={() => { set("photo2Url", ""); set("photo2Alt", ""); set("photo2Caption", "") }} />
+          <TextField name="photo2Alt" {...copy.admin.fields.photo2Alt} maxLength={limits.photoAlt} value={values.photo2Alt} error={state.fieldErrors?.photo2Alt} onChange={(value) => set("photo2Alt", value)} />
+          <TextField name="photo2Caption" {...copy.admin.fields.photo2Caption} maxLength={limits.photoCaption} value={values.photo2Caption} onChange={(value) => set("photo2Caption", value)} />
+          <ImageField slug={values.slug} name="photo3Url" {...copy.admin.fields.photo3Url} maxLength={limits.photoUrl} value={values.photo3Url} error={state.fieldErrors?.photo3Url} onChange={(value) => set("photo3Url", value)} onRemove={() => { set("photo3Url", ""); set("photo3Alt", ""); set("photo3Caption", "") }} />
+          <TextField name="photo3Alt" {...copy.admin.fields.photo3Alt} maxLength={limits.photoAlt} value={values.photo3Alt} error={state.fieldErrors?.photo3Alt} onChange={(value) => set("photo3Alt", value)} />
+          <TextField name="photo3Caption" {...copy.admin.fields.photo3Caption} maxLength={limits.photoCaption} value={values.photo3Caption} onChange={(value) => set("photo3Caption", value)} />
+        </div>
       </Section>
 
       <Section title={copy.admin.sections.pitch}>
@@ -350,7 +358,9 @@ function ImageField({
   help,
   value,
   onChange,
+  onRemove,
   maxLength,
+  required = false,
   error,
 }: {
   slug: string
@@ -359,7 +369,9 @@ function ImageField({
   help: string
   value: string
   onChange: (value: string) => void
+  onRemove?: () => void
   maxLength: number
+  required?: boolean
   error?: string
 }) {
   const [busy, setBusy] = useState(false)
@@ -384,7 +396,7 @@ function ImageField({
 
   return (
     <div className="text-sm">
-      <TextField name={name} label={label} help={`${help} ${copy.admin.uploadHelp}`} maxLength={maxLength} value={value} error={error || uploadError} onChange={onChange} />
+      <TextField name={name} label={label} help={`${help} ${copy.admin.uploadHelp}`} maxLength={maxLength} required={required} value={value} error={error || uploadError} onChange={onChange} />
       <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-sm underline" htmlFor={`${id}-file`}>
         {busy ? copy.admin.uploading : copy.admin.upload}
         <input
@@ -400,6 +412,11 @@ function ImageField({
       </label>
       {value ? (
         <Image src={value} alt="" width={176} height={112} className="mt-3 h-28 w-44 rounded-xl object-cover" unoptimized />
+      ) : null}
+      {onRemove && value ? (
+        <button type="button" className="mt-2 block text-sm underline" onClick={onRemove}>
+          {copy.admin.fields.removePhoto}
+        </button>
       ) : null}
     </div>
   )

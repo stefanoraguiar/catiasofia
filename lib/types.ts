@@ -41,6 +41,12 @@ export type EventFormValues = {
   onlineLink: string
   heroImageUrl: string
   heroImageAlt: string
+  photo2Url: string
+  photo2Alt: string
+  photo2Caption: string
+  photo3Url: string
+  photo3Alt: string
+  photo3Caption: string
   shortPitch: string
   about: string
   programme: ProgrammeItem[]
@@ -80,6 +86,12 @@ export type PublicEvent = {
   venueCity: string
   heroImageUrl: string
   heroImageAlt: string
+  photo2Url: string
+  photo2Alt: string
+  photo2Caption: string
+  photo3Url: string
+  photo3Alt: string
+  photo3Caption: string
   shortPitch: string
   about: string
   programme: ProgrammeItem[]

@@ -32,7 +32,7 @@ export function SiteFooter() {
             </a>
           </li>
           <li>
-            <Link className="underline-offset-4 hover:underline" href="/#encontros">
+            <Link className="underline-offset-4 hover:underline" href="/eventos">
               {copy.footer.events}
             </Link>
           </li>
