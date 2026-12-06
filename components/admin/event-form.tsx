@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react"
 import { saveEvent } from "@/app/actions/admin"
+import { SaveStatus } from "@/components/admin/save-status"
 import { copy, eventFormats, eventStatuses, eventTypes, registrationModes } from "@/lib/copy"
 import { limits } from "@/lib/limits"
 import { prepareImageFile } from "@/lib/prepare-image"
@@ -21,13 +22,13 @@ export function EventForm({
   originalSlug,
   fileSha,
   initial,
-  saved = false,
+  savedKey = "",
   writeMode,
 }: {
   originalSlug: string | null
   fileSha: string
   initial: EventFormValues
-  saved?: boolean
+  savedKey?: string
   writeMode: "local" | "github"
 }) {
   const [state, action, pending] = useActionState(saveEvent, {} as ActionState)
@@ -86,11 +87,8 @@ export function EventForm({
     >
       <input type="hidden" name="originalSlug" value={originalSlug ?? ""} />
       <input type="hidden" name="fileSha" value={fileSha} />
-      {writeMode === "github" ? <p className="rounded-2xl bg-white px-4 py-3 text-sm">{copy.admin.liveNote}</p> : null}
-      {saved ? (
-        <p className="rounded-2xl bg-white px-4 py-3 text-sm" role="status">
-          {writeMode === "github" ? copy.admin.savedGithub : copy.admin.savedLocal}
-        </p>
+      {savedKey && !state.error && !(state.fieldErrors && Object.keys(state.fieldErrors).length > 0) ? (
+        <SaveStatus savedKey={savedKey} writeMode={writeMode} />
       ) : null}
       {state.error ? <p className="rounded-2xl bg-blush/40 px-4 py-3 text-sm" role="alert">{state.error}</p> : null}
       {state.fieldErrors && Object.keys(state.fieldErrors).length > 0 ? (
@@ -265,7 +263,7 @@ export function EventForm({
       </Section>
 
       <div className="sticky bottom-3 z-20">
-        <button className="btn w-full shadow-lg md:w-auto" type="submit" disabled={pending}>
+        <button className="btn w-full shadow-lg md:w-auto" type="submit" disabled={pending} aria-busy={pending}>
           {pending ? copy.admin.saving : copy.admin.save}
         </button>
       </div>

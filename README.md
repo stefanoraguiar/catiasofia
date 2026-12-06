@@ -68,7 +68,7 @@ If two saves overlap, the GitHub file sha (or the local file hash) no longer mat
 4. Set `STRIPE_SECRET_KEY` when tickets or donations should charge. Add the webhook only if you later introduce a service that needs it. This app does not expose one.
 5. Add the domain `eventos.catiasofiarituais.com`.
 
-Saving in the admin commits the event JSON and its image changes together, in one commit, to `GITHUB_BRANCH`. Vercel rebuilds from that push. The admin says the public site follows in about 1–2 minutes. A sha mismatch is shown as a conflict, not a silent overwrite.
+Saving in the admin commits the event JSON and its image changes together, in one commit, to `GITHUB_BRANCH`. Vercel rebuilds from that push. After a successful save, the admin says the public site follows in about 1–2 minutes. A sha mismatch is shown as a conflict, not a silent overwrite.
 
 ### DNS at PTISP / mydnspt
 

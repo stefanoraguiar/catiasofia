@@ -72,7 +72,7 @@ export async function saveEvent(_prev: ActionState, formData: FormData): Promise
   if (!saved.ok) return { error: saved.error, fieldErrors: saved.conflict && !originalSlug ? { slug: saved.error } : undefined }
   if (originalSlug && originalSlug !== parsed.data.slug) refresh(originalSlug)
   refresh(parsed.data.slug)
-  redirect(`/admin/eventos/${parsed.data.slug}?guardado=1`)
+  redirect(`/admin/eventos/${parsed.data.slug}?guardado=${Date.now().toString(36)}`)
 }
 
 export async function duplicateEvent(slug: string) {
