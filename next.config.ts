@@ -15,6 +15,11 @@ const contentSecurityPolicy = [
 ].join("; ")
 
 const nextConfig: NextConfig = {
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "10mb",
+    },
+  },
   outputFileTracingIncludes: {
     "/": ["./content/events/**/*"],
     "/eventos": ["./content/events/**/*"],

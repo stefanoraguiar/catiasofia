@@ -1,4 +1,6 @@
 import "server-only"
+import { type FileChange } from "@/lib/git-tree"
+import { runGitDataCommit } from "@/lib/github-commit"
 import { githubWriteBody, isGithubConflict } from "@/lib/github-result"
 
 export { isGithubConflict }
@@ -80,6 +82,26 @@ export async function writeGithubFile(path: string, bytes: Buffer, message: stri
   if (!response.ok) return { status: response.status, message: "error" }
   const data = JSON.parse(body) as { content?: { sha?: string } }
   return { sha: data.content?.sha ?? "" }
+}
+
+export async function commitGitChanges(message: string, changes: FileChange[]): Promise<{ ok: true } | GithubError> {
+  const current = config()
+  if (!current) return { status: 500, message: "GitHub não está configurado" }
+  return runGitDataCommit({
+    repo: current.repo,
+    branch: current.branch,
+    message,
+    changes,
+    request: async (pathname, init) => {
+      const response = await github(pathname, init)
+      return {
+        ok: response.ok,
+        status: response.status,
+        json: () => response.json(),
+        text: () => response.text(),
+      }
+    },
+  })
 }
 
 export async function deleteGithubFile(path: string, message: string, sha: string): Promise<true | GithubError> {

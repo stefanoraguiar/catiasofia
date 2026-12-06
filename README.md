@@ -16,7 +16,7 @@ Three fixed image slots live in that file:
 
 Older files without `photo2*` / `photo3*` still load; those slots stay empty. A file with no hero image fails validation and will not publish. The public pages are generated from those files at build time and refresh about once an hour, so an event can move into Memória after it ends without a new edit.
 
-Images uploaded in the admin are committed next to the site, under `public/events/<slug>/`. A pasted `https://` address also works.
+Images chosen in the admin stay in the browser until «Guardar evento». That one save commits the JSON together with any new, replaced, or removed images under `public/events/<slug>/`. Deleting an event removes that folder in the same commit. A pasted `https://` address also works, and uploads stay disabled until the slug is valid.
 
 The placeholder event is `content/events/evento-exemplo.json`. It is not a real gathering.
 
@@ -68,7 +68,7 @@ If two saves overlap, the GitHub file sha (or the local file hash) no longer mat
 4. Set `STRIPE_SECRET_KEY` when tickets or donations should charge. Add the webhook only if you later introduce a service that needs it. This app does not expose one.
 5. Add the domain `eventos.catiasofiarituais.com`.
 
-Saving in the admin commits the JSON (and any uploaded image) to `GITHUB_BRANCH`. Vercel rebuilds from that push. The admin says the public site follows in about 1–2 minutes. A sha mismatch is shown as a conflict, not a silent overwrite.
+Saving in the admin commits the event JSON and its image changes together, in one commit, to `GITHUB_BRANCH`. Vercel rebuilds from that push. The admin says the public site follows in about 1–2 minutes. A sha mismatch is shown as a conflict, not a silent overwrite.
 
 ### DNS at PTISP / mydnspt
 
