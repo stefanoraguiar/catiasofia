@@ -1,11 +1,11 @@
 "use client"
 
-import Image from "next/image"
 import { useActionState, useState } from "react"
 import { saveEvent } from "@/app/actions/admin"
 import { copy, eventFormats, eventStatuses, eventTypes, registrationModes } from "@/lib/copy"
 import { limits } from "@/lib/limits"
-import { slugify } from "@/lib/slug"
+import { prepareImageFile } from "@/lib/prepare-image"
+import { slugify, slugifyDraft } from "@/lib/slug"
 import type {
   ActionState,
   EventFormValues,
@@ -37,13 +37,53 @@ export function EventForm({
   const [facilitators, setFacilitators] = useState<Row<Facilitator>[]>(() => withKeys(initial.facilitators, "f"))
   const [gallery, setGallery] = useState<Row<GalleryItem>[]>(() => withKeys(initial.gallery, "g"))
   const [testimonials, setTestimonials] = useState<Row<Testimonial>[]>(() => withKeys(initial.testimonials, "t"))
+  const [staged, setStaged] = useState<Record<string, { file: File; preview: string }>>({})
+  const slugReady = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(values.slug)
 
   function set<K extends keyof EventFormValues>(key: K, value: EventFormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }))
   }
 
+  function stageFile(key: string, file: File) {
+    const preview = URL.createObjectURL(file)
+    setStaged((current) => {
+      const previous = current[key]
+      if (previous) URL.revokeObjectURL(previous.preview)
+      return { ...current, [key]: { file, preview } }
+    })
+  }
+
+  function clearStaged(key: string) {
+    setStaged((current) => {
+      const previous = current[key]
+      if (!previous) return current
+      URL.revokeObjectURL(previous.preview)
+      const next = { ...current }
+      delete next[key]
+      return next
+    })
+  }
+
   return (
-    <form action={action} className="space-y-8 pb-24">
+    <form
+      action={(formData) => {
+        formData.set("slug", slugify(String(formData.get("slug") ?? values.slug)))
+        for (const key of ["heroImageFile", "photo2ImageFile", "photo3ImageFile", "ogImageFile"]) {
+          const item = staged[key]
+          if (item) formData.set(key, item.file)
+        }
+        gallery.forEach((item, index) => {
+          const file = staged[item.key]
+          if (file) formData.set(`galleryFile.${index}`, file.file)
+        })
+        facilitators.forEach((item, index) => {
+          const file = staged[item.key]
+          if (file) formData.set(`facilitatorFile.${index}`, file.file)
+        })
+        return action(formData)
+      }}
+      className="space-y-8 pb-24"
+    >
       <input type="hidden" name="originalSlug" value={originalSlug ?? ""} />
       <input type="hidden" name="fileSha" value={fileSha} />
       {writeMode === "github" ? <p className="rounded-2xl bg-white px-4 py-3 text-sm">{copy.admin.liveNote}</p> : null}
@@ -74,7 +114,7 @@ export function EventForm({
           error={state.fieldErrors?.title}
           onChange={(title) => {
             set("title", title)
-            if (!slugTouched) set("slug", slugify(title))
+            if (!slugTouched) set("slug", slugifyDraft(title))
           }}
         />
         <TextField
@@ -86,8 +126,9 @@ export function EventForm({
           error={state.fieldErrors?.slug}
           onChange={(slug) => {
             setSlugTouched(true)
-            set("slug", slugify(slug))
+            set("slug", slugifyDraft(slug))
           }}
+          onBlur={(slug) => set("slug", slugify(slug))}
         />
         <TextField name="subtitle" {...copy.admin.fields.subtitle} maxLength={limits.subtitle} value={values.subtitle} onChange={(value) => set("subtitle", value)} />
         <div className="grid gap-4 md:grid-cols-2">
@@ -116,12 +157,13 @@ export function EventForm({
 
       <Section title={copy.admin.sections.hero}>
         <div id="imagens" className="space-y-4">
-          <ImageField slug={values.slug} name="heroImageUrl" {...copy.admin.fields.heroImageUrl} maxLength={limits.heroImageUrl} required value={values.heroImageUrl} error={state.fieldErrors?.heroImageUrl} onChange={(value) => set("heroImageUrl", value)} />
+          {slugReady ? null : <p className="text-sm text-muted">{copy.admin.uploadNeedsSlug}</p>}
+          <ImageField name="heroImageUrl" {...copy.admin.fields.heroImageUrl} maxLength={limits.heroImageUrl} required enabled={slugReady} value={values.heroImageUrl} preview={staged.heroImageFile?.preview} error={state.fieldErrors?.heroImageUrl} onChange={(value) => set("heroImageUrl", value)} onFile={(file) => stageFile("heroImageFile", file)} />
           <TextField name="heroImageAlt" {...copy.admin.fields.heroImageAlt} maxLength={limits.heroImageAlt} required value={values.heroImageAlt} error={state.fieldErrors?.heroImageAlt} onChange={(value) => set("heroImageAlt", value)} />
-          <ImageField slug={values.slug} name="photo2Url" {...copy.admin.fields.photo2Url} maxLength={limits.photoUrl} value={values.photo2Url} error={state.fieldErrors?.photo2Url} onChange={(value) => set("photo2Url", value)} onRemove={() => { set("photo2Url", ""); set("photo2Alt", ""); set("photo2Caption", "") }} />
+          <ImageField name="photo2Url" {...copy.admin.fields.photo2Url} maxLength={limits.photoUrl} enabled={slugReady} value={values.photo2Url} preview={staged.photo2ImageFile?.preview} error={state.fieldErrors?.photo2Url} onChange={(value) => set("photo2Url", value)} onFile={(file) => stageFile("photo2ImageFile", file)} onRemove={() => { clearStaged("photo2ImageFile"); set("photo2Url", ""); set("photo2Alt", ""); set("photo2Caption", "") }} />
           <TextField name="photo2Alt" {...copy.admin.fields.photo2Alt} maxLength={limits.photoAlt} value={values.photo2Alt} error={state.fieldErrors?.photo2Alt} onChange={(value) => set("photo2Alt", value)} />
           <TextField name="photo2Caption" {...copy.admin.fields.photo2Caption} maxLength={limits.photoCaption} value={values.photo2Caption} onChange={(value) => set("photo2Caption", value)} />
-          <ImageField slug={values.slug} name="photo3Url" {...copy.admin.fields.photo3Url} maxLength={limits.photoUrl} value={values.photo3Url} error={state.fieldErrors?.photo3Url} onChange={(value) => set("photo3Url", value)} onRemove={() => { set("photo3Url", ""); set("photo3Alt", ""); set("photo3Caption", "") }} />
+          <ImageField name="photo3Url" {...copy.admin.fields.photo3Url} maxLength={limits.photoUrl} enabled={slugReady} value={values.photo3Url} preview={staged.photo3ImageFile?.preview} error={state.fieldErrors?.photo3Url} onChange={(value) => set("photo3Url", value)} onFile={(file) => stageFile("photo3ImageFile", file)} onRemove={() => { clearStaged("photo3ImageFile"); set("photo3Url", ""); set("photo3Alt", ""); set("photo3Caption", "") }} />
           <TextField name="photo3Alt" {...copy.admin.fields.photo3Alt} maxLength={limits.photoAlt} value={values.photo3Alt} error={state.fieldErrors?.photo3Alt} onChange={(value) => set("photo3Alt", value)} />
           <TextField name="photo3Caption" {...copy.admin.fields.photo3Caption} maxLength={limits.photoCaption} value={values.photo3Caption} onChange={(value) => set("photo3Caption", value)} />
         </div>
@@ -159,7 +201,7 @@ export function EventForm({
           <fieldset key={item.key} className="space-y-3 rounded-2xl border border-line bg-white p-4">
             <legend className="px-1 text-sm">{index + 1}</legend>
             <TextField name={`facilitators.${index}.name`} {...copy.admin.fields.facilitatorName} maxLength={limits.facilitatorName} value={item.name} onChange={(name) => updateRow(setFacilitators, index, { name })} />
-            <ImageField slug={values.slug} name={`facilitators.${index}.photoUrl`} {...copy.admin.fields.facilitatorPhoto} maxLength={limits.facilitatorPhoto} value={item.photoUrl} onChange={(photoUrl) => updateRow(setFacilitators, index, { photoUrl })} />
+            <ImageField name={`facilitators.${index}.photoUrl`} {...copy.admin.fields.facilitatorPhoto} maxLength={limits.facilitatorPhoto} enabled={slugReady} value={item.photoUrl} preview={staged[item.key]?.preview} onChange={(photoUrl) => updateRow(setFacilitators, index, { photoUrl })} onFile={(file) => stageFile(item.key, file)} />
             <TextField name={`facilitators.${index}.bio`} {...copy.admin.fields.facilitatorBio} maxLength={limits.facilitatorBio} multiline value={item.bio} onChange={(bio) => updateRow(setFacilitators, index, { bio })} />
             <button type="button" className="text-sm underline" onClick={() => removeRow(setFacilitators, index)}>{copy.admin.remove}</button>
           </fieldset>
@@ -194,7 +236,7 @@ export function EventForm({
         {gallery.map((item, index) => (
           <fieldset key={item.key} className="space-y-3 rounded-2xl border border-line bg-white p-4">
             <legend className="px-1 text-sm">{index + 1}</legend>
-            <ImageField slug={values.slug} name={`gallery.${index}.url`} {...copy.admin.fields.galleryUrl} maxLength={limits.galleryUrl} value={item.url} onChange={(url) => updateRow(setGallery, index, { url })} />
+            <ImageField name={`gallery.${index}.url`} {...copy.admin.fields.galleryUrl} maxLength={limits.galleryUrl} enabled={slugReady} value={item.url} preview={staged[item.key]?.preview} onChange={(url) => updateRow(setGallery, index, { url })} onFile={(file) => stageFile(item.key, file)} />
             <TextField name={`gallery.${index}.alt`} {...copy.admin.fields.galleryAlt} maxLength={limits.galleryAlt} value={item.alt} onChange={(alt) => updateRow(setGallery, index, { alt })} />
             <button type="button" className="text-sm underline" onClick={() => removeRow(setGallery, index)}>{copy.admin.remove}</button>
           </fieldset>
@@ -219,7 +261,7 @@ export function EventForm({
       <Section title={copy.admin.sections.seo}>
         <TextField name="seoTitle" {...copy.admin.fields.seoTitle} maxLength={limits.seoTitle} value={values.seoTitle} onChange={(value) => set("seoTitle", value)} />
         <TextField name="seoDescription" {...copy.admin.fields.seoDescription} maxLength={limits.seoDescription} multiline value={values.seoDescription} onChange={(value) => set("seoDescription", value)} />
-        <ImageField slug={values.slug} name="ogImageUrl" {...copy.admin.fields.ogImageUrl} maxLength={limits.ogImageUrl} value={values.ogImageUrl} error={state.fieldErrors?.ogImageUrl} onChange={(value) => set("ogImageUrl", value)} />
+        <ImageField name="ogImageUrl" {...copy.admin.fields.ogImageUrl} maxLength={limits.ogImageUrl} enabled={slugReady} value={values.ogImageUrl} preview={staged.ogImageFile?.preview} error={state.fieldErrors?.ogImageUrl} onChange={(value) => set("ogImageUrl", value)} onFile={(file) => stageFile("ogImageFile", file)} />
       </Section>
 
       <div className="sticky bottom-3 z-20">
@@ -252,12 +294,14 @@ function TextField({
   type = "text",
   required = false,
   inputMode,
+  onBlur,
 }: {
   name: string
   label: string
   help: string
   value: string
   onChange: (value: string) => void
+  onBlur?: (value: string) => void
   maxLength?: number
   error?: string
   multiline?: boolean
@@ -277,6 +321,7 @@ function TextField({
     "aria-invalid": error ? true : undefined,
     className: "field mt-2",
     onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange(event.target.value),
+    onBlur: onBlur ? (event: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => onBlur(event.target.value) : undefined,
   }
   return (
     <label className="block text-sm" htmlFor={id}>
@@ -352,23 +397,27 @@ function CheckField({
 }
 
 function ImageField({
-  slug,
   name,
   label,
   help,
   value,
+  preview,
+  enabled,
   onChange,
+  onFile,
   onRemove,
   maxLength,
   required = false,
   error,
 }: {
-  slug: string
   name: string
   label: string
   help: string
   value: string
+  preview?: string
+  enabled: boolean
   onChange: (value: string) => void
+  onFile: (file: File) => void
   onRemove?: () => void
   maxLength: number
   required?: boolean
@@ -377,43 +426,44 @@ function ImageField({
   const [busy, setBusy] = useState(false)
   const [uploadError, setUploadError] = useState("")
   const id = name.replaceAll(".", "-")
+  const shown = preview || value
 
-  async function upload(file: File) {
+  async function choose(file: File) {
     setBusy(true)
     setUploadError("")
-    const body = new FormData()
-    body.set("file", file)
-    body.set("slug", slug || "evento")
-    const response = await fetch("/api/admin/upload", { method: "POST", body })
-    const data = await response.json().catch(() => ({}))
-    setBusy(false)
-    if (!response.ok || !data.url) {
-      setUploadError(data.error || copy.admin.uploadFailed)
-      return
+    try {
+      onFile(await prepareImageFile(file))
+    } catch {
+      setUploadError(copy.admin.uploadTooBig)
+    } finally {
+      setBusy(false)
     }
-    onChange(data.url)
   }
 
   return (
     <div className="text-sm">
-      <TextField name={name} label={label} help={`${help} ${copy.admin.uploadHelp}`} maxLength={maxLength} required={required} value={value} error={error || uploadError} onChange={onChange} />
-      <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-sm underline" htmlFor={`${id}-file`}>
+      <TextField name={name} label={label} help={`${help} ${copy.admin.uploadHelp}`} maxLength={maxLength} required={required && !preview} value={value} error={error || uploadError} onChange={onChange} />
+      <label className={`mt-2 inline-flex items-center gap-2 text-sm underline ${enabled ? "cursor-pointer" : "cursor-not-allowed opacity-60"}`} htmlFor={`${id}-file`}>
         {busy ? copy.admin.uploading : copy.admin.upload}
         <input
           id={`${id}-file`}
           className="sr-only"
           type="file"
           accept="image/jpeg,image/png,image/webp,image/gif"
+          disabled={!enabled || busy}
           onChange={(event) => {
             const file = event.target.files?.[0]
-            if (file) void upload(file)
+            event.target.value = ""
+            if (file) void choose(file)
           }}
         />
       </label>
-      {value ? (
-        <Image src={value} alt="" width={176} height={112} className="mt-3 h-28 w-44 rounded-xl object-cover" unoptimized />
+      {shown ? (
+        // blob: previews are local and short-lived; next/image does not accept them.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={shown} alt="" className="mt-3 h-28 w-44 rounded-xl object-cover" />
       ) : null}
-      {onRemove && value ? (
+      {onRemove && (value || preview) ? (
         <button type="button" className="mt-2 block text-sm underline" onClick={onRemove}>
           {copy.admin.fields.removePhoto}
         </button>

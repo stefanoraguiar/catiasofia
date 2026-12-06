@@ -3,11 +3,54 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { copy } from "@/lib/copy"
-import { deleteEvent, listEvents, readEvent, writeEvent } from "@/lib/content"
+import { deleteEvent, listEvents, readEvent, saveEventFiles } from "@/lib/content"
 import { parseEventForm, type StoredEvent } from "@/lib/event-schema"
+import { safeImageName } from "@/lib/git-tree"
 import { requireAdmin } from "@/lib/session"
 import { slugify } from "@/lib/slug"
 import type { ActionState } from "@/lib/types"
+
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const MAX_IMAGE = 4 * 1024 * 1024
+const MAX_TOTAL = 9 * 1024 * 1024
+
+async function attachUploads(formData: FormData, slug: string): Promise<{ uploads: { path: string; bytes: Buffer }[]; error?: ActionState }> {
+  const uploads: { path: string; bytes: Buffer }[] = []
+  let total = 0
+  const take = async (key: string, assign: (url: string) => void) => {
+    const value = formData.get(key)
+    if (!(value instanceof Blob) || value.size === 0) return
+    if (!SLUG.test(slug)) {
+      throw new Error("slug")
+    }
+    if (value.size > MAX_IMAGE || total + value.size > MAX_TOTAL) {
+      throw new Error("big")
+    }
+    total += value.size
+    const filename = value instanceof File && value.name ? value.name : "imagem.jpg"
+    const name = safeImageName(filename, `${Date.now().toString(36)}-${uploads.length}`)
+    const url = `/events/${slug}/${name}`
+    assign(url)
+    uploads.push({ path: `public/events/${slug}/${name}`, bytes: Buffer.from(await value.arrayBuffer()) })
+  }
+  try {
+    await take("heroImageFile", (url) => formData.set("heroImageUrl", url))
+    await take("photo2ImageFile", (url) => formData.set("photo2Url", url))
+    await take("photo3ImageFile", (url) => formData.set("photo3Url", url))
+    await take("ogImageFile", (url) => formData.set("ogImageUrl", url))
+    for (let index = 0; index < 12; index += 1) {
+      await take(`galleryFile.${index}`, (url) => formData.set(`gallery.${index}.url`, url))
+    }
+    for (let index = 0; index < 6; index += 1) {
+      await take(`facilitatorFile.${index}`, (url) => formData.set(`facilitators.${index}.photoUrl`, url))
+    }
+  } catch (error) {
+    const kind = error instanceof Error ? error.message : ""
+    if (kind === "slug") return { uploads, error: { fieldErrors: { slug: copy.validation.slug } } }
+    return { uploads, error: { fieldErrors: { heroImageUrl: copy.admin.uploadTooBig } } }
+  }
+  return { uploads }
+}
 
 function refresh(slug: string) {
   revalidatePath("/")
@@ -17,28 +60,19 @@ function refresh(slug: string) {
 
 export async function saveEvent(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin()
+  const slug = slugify(String(formData.get("slug") ?? ""))
+  formData.set("slug", slug)
+  const attached = await attachUploads(formData, slug)
+  if (attached.error) return attached.error
   const parsed = parseEventForm(formData)
   if (!parsed.ok) return { fieldErrors: parsed.fieldErrors }
-  const originalSlug = String(formData.get("originalSlug") ?? "")
+  const originalSlug = String(formData.get("originalSlug") ?? "") || null
   const sha = String(formData.get("fileSha") ?? "") || null
-  const event = parsed.data
-
-  if (originalSlug && originalSlug !== event.slug) {
-    const created = await writeEvent(event, null)
-    if (!created.ok) return { error: created.error, fieldErrors: created.conflict ? { slug: created.error } : undefined }
-    const removed = await deleteEvent(originalSlug, sha ?? "")
-    refresh(originalSlug)
-    refresh(event.slug)
-    if (!removed.ok) return { error: removed.error }
-    redirect(`/admin/eventos/${event.slug}?guardado=1`)
-  }
-
-  const existing = await readEvent(event.slug)
-  if (!originalSlug && existing) return { fieldErrors: { slug: copy.validation.slugTaken } }
-  const saved = await writeEvent(event, originalSlug ? sha : null)
+  const saved = await saveEventFiles(parsed.data, sha, originalSlug, attached.uploads)
   if (!saved.ok) return { error: saved.error, fieldErrors: saved.conflict && !originalSlug ? { slug: saved.error } : undefined }
-  refresh(event.slug)
-  redirect(`/admin/eventos/${event.slug}?guardado=1`)
+  if (originalSlug && originalSlug !== parsed.data.slug) refresh(originalSlug)
+  refresh(parsed.data.slug)
+  redirect(`/admin/eventos/${parsed.data.slug}?guardado=1`)
 }
 
 export async function duplicateEvent(slug: string) {
@@ -60,7 +94,7 @@ export async function duplicateEvent(slug: string) {
     status: "draft",
     isExample: false,
   }
-  const saved = await writeEvent(copyEvent, null)
+  const saved = await saveEventFiles(copyEvent, null, current.event.slug, [], { keepPrevious: true })
   if (!saved.ok) redirect(`/admin/eventos/${slug}?erro=1`)
   redirect(`/admin/eventos/${next}`)
 }

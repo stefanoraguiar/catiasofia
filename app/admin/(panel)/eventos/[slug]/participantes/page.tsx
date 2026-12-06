@@ -28,23 +28,29 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ s
           <a className="btn btn-ghost" href={`/api/admin/eventos/${file.event.slug}/csv`}>{copy.admin.export}</a>
         ) : null}
       </div>
-      {"missing" in result ? <p className="mt-8">{copy.admin.registrationsMissing}</p> : null}
-      {"error" in result ? <p className="mt-8" role="alert">{copy.admin.registrationsError}</p> : null}
-      {"participants" in result && result.participants.length === 0 ? <p className="mt-8">{copy.admin.registrationsEmpty}</p> : null}
-      {"participants" in result && result.participants.length > 0 ? (
-        <div className="mt-6 overflow-x-auto rounded-3xl border border-line bg-card">
-          <table className="w-full min-w-[40rem] text-left text-sm">
-            <thead className="border-b border-line text-muted">
-              <tr>
-                <th className="px-4 py-3 font-medium">{copy.register.name}</th>
-                <th className="px-4 py-3 font-medium">{copy.register.email}</th>
-                <th className="px-4 py-3 font-medium">{copy.admin.columns.status}</th>
-                <th className="px-4 py-3 font-medium">{copy.event.price}</th>
-                <th className="px-4 py-3 font-medium">{copy.admin.columns.when}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.participants.map((person) => (
+      <div className="mt-6 overflow-x-auto rounded-3xl border border-line bg-card">
+        <table className="w-full min-w-[40rem] text-left text-sm">
+          <thead className="border-b border-line text-muted">
+            <tr>
+              <th className="px-4 py-3 font-medium">{copy.admin.participantColumns.name}</th>
+              <th className="px-4 py-3 font-medium">{copy.admin.participantColumns.email}</th>
+              <th className="px-4 py-3 font-medium">{copy.admin.participantColumns.status}</th>
+              <th className="px-4 py-3 font-medium">{copy.admin.participantColumns.amount}</th>
+              <th className="px-4 py-3 font-medium">{copy.admin.participantColumns.date}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {"missing" in result ? (
+              <tr><td className="px-4 py-4" colSpan={5}>{copy.admin.registrationsMissing}</td></tr>
+            ) : null}
+            {"error" in result ? (
+              <tr><td className="px-4 py-4" colSpan={5} role="alert">{copy.admin.registrationsError}</td></tr>
+            ) : null}
+            {"participants" in result && result.participants.length === 0 ? (
+              <tr><td className="px-4 py-4" colSpan={5}>{copy.admin.registrationsEmpty}</td></tr>
+            ) : null}
+            {"participants" in result
+              ? result.participants.map((person) => (
                 <tr key={person.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-3">{person.name || "—"}</td>
                   <td className="px-4 py-3">{person.email || "—"}</td>
@@ -52,11 +58,11 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ s
                   <td className="px-4 py-3">{person.amountCents != null ? formatEuro(person.amountCents) : "—"}</td>
                   <td className="px-4 py-3">{formatTimestamp(new Date(person.createdAt))}</td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
+              ))
+              : null}
+          </tbody>
+        </table>
+      </div>
     </main>
   )
 }
