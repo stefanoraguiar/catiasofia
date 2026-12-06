@@ -2,6 +2,7 @@ export type Participant = {
   id: string
   name: string
   email: string
+  phone: string
   amountCents: number | null
   currency: string
   status: string
@@ -17,7 +18,7 @@ export type StripeSessionShape = {
   currency: string | null
   created: number
   customer_email: string | null
-  customer_details: { name?: string | null; email?: string | null } | null
+  customer_details: { name?: string | null; email?: string | null; phone?: string | null } | null
   metadata: Record<string, string> | null
 }
 
@@ -34,6 +35,7 @@ export function mapSession(session: StripeSessionShape): Participant {
     id: session.id,
     name: session.metadata?.attendeeName || session.customer_details?.name || "",
     email: session.metadata?.attendeeEmail || session.customer_details?.email || session.customer_email || "",
+    phone: session.customer_details?.phone?.trim() || session.metadata?.phone?.trim() || "",
     amountCents: session.amount_total,
     currency: session.currency || "eur",
     status: session.payment_status || session.status || "",

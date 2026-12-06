@@ -29,11 +29,12 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ s
         ) : null}
       </div>
       <div className="mt-6 overflow-x-auto rounded-3xl border border-line bg-card">
-        <table className="w-full min-w-[40rem] text-left text-sm">
+        <table className="w-full min-w-[48rem] text-left text-sm">
           <thead className="border-b border-line text-muted">
             <tr>
               <th className="px-4 py-3 font-medium">{copy.admin.participantColumns.name}</th>
               <th className="px-4 py-3 font-medium">{copy.admin.participantColumns.email}</th>
+              <th className="px-4 py-3 font-medium">{copy.admin.participantColumns.phone}</th>
               <th className="px-4 py-3 font-medium">{copy.admin.participantColumns.status}</th>
               <th className="px-4 py-3 font-medium">{copy.admin.participantColumns.amount}</th>
               <th className="px-4 py-3 font-medium">{copy.admin.participantColumns.date}</th>
@@ -41,19 +42,20 @@ export default async function ParticipantsPage({ params }: { params: Promise<{ s
           </thead>
           <tbody>
             {"missing" in result ? (
-              <tr><td className="px-4 py-4" colSpan={5}>{copy.admin.registrationsMissing}</td></tr>
+              <tr><td className="px-4 py-4" colSpan={6}>{copy.admin.registrationsMissing}</td></tr>
             ) : null}
             {"error" in result ? (
-              <tr><td className="px-4 py-4" colSpan={5} role="alert">{copy.admin.registrationsError}</td></tr>
+              <tr><td className="px-4 py-4" colSpan={6} role="alert">{copy.admin.registrationsError}</td></tr>
             ) : null}
             {"participants" in result && result.participants.length === 0 ? (
-              <tr><td className="px-4 py-4" colSpan={5}>{copy.admin.registrationsEmpty}</td></tr>
+              <tr><td className="px-4 py-4" colSpan={6}>{copy.admin.registrationsEmpty}</td></tr>
             ) : null}
             {"participants" in result
               ? result.participants.map((person) => (
                 <tr key={person.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-3">{person.name || "—"}</td>
                   <td className="px-4 py-3">{person.email || "—"}</td>
+                  <td className="px-4 py-3">{person.phone || "—"}</td>
                   <td className="px-4 py-3">{person.paid ? copy.registrationStatus.confirmed : person.status}</td>
                   <td className="px-4 py-3">{person.amountCents != null ? formatEuro(person.amountCents) : "—"}</td>
                   <td className="px-4 py-3">{formatTimestamp(new Date(person.createdAt))}</td>

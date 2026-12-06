@@ -10,10 +10,11 @@ export async function GET(_request: Request, context: { params: Promise<{ slug: 
   const result = await participantsForEvent(slug)
   if (!("participants" in result)) return new Response("Stripe is not configured", { status: 503 })
   const rows = [
-    ["nome", "email", "estado", "pago", "valor_eur", "data", "sessao"],
+    ["nome", "email", "telefone", "estado", "pago", "valor_eur", "data", "sessao"],
     ...result.participants.map((person) => [
       person.name,
       person.email,
+      person.phone,
       person.status,
       person.paid ? "sim" : "nao",
       person.amountCents != null ? formatEuro(person.amountCents) : "",

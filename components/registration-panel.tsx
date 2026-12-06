@@ -101,6 +101,7 @@ export function RegistrationPanel(props: Props) {
         <Honeypot />
         <Field id="nome" name="name" label={copy.register.name} maxLength={limits.personName} autoComplete="name" error={state.fieldErrors?.name} required />
         <Field id="email" name="email" type="email" label={copy.register.email} maxLength={limits.email} autoComplete="email" error={state.fieldErrors?.email} required />
+        <Field id="telemovel" name="phone" type="tel" label={copy.register.phone} help={copy.register.phoneHelp} maxLength={limits.phone} autoComplete="tel" inputMode="tel" error={state.fieldErrors?.phone} required />
         {props.mode === "donation" ? (
           <Field id="donativo" name="amount" label={copy.register.amount} inputMode="decimal" defaultValue={props.donationMinCents != null ? centsToInput(props.donationMinCents) : ""} error={state.fieldErrors?.amount} required />
         ) : null}
@@ -140,14 +141,17 @@ function Field({
   id,
   name,
   label,
+  help,
   error,
   type = "text",
   ...props
-}: { id: string; name: string; label: string; error?: string; type?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+}: { id: string; name: string; label: string; help?: string; error?: string; type?: string } & React.InputHTMLAttributes<HTMLInputElement>) {
+  const described = help ? `${id}-help` : undefined
   return (
     <label className="block text-sm" htmlFor={id}>
       {label}
-      <input id={id} name={name} type={type} aria-invalid={error ? true : undefined} className="field mt-2" {...props} />
+      {help ? <span id={described} className="mt-1 block text-muted">{help}</span> : null}
+      <input id={id} name={name} type={type} aria-invalid={error ? true : undefined} aria-describedby={described} className="field mt-2" {...props} />
       {error ? <span className="mt-1 block" role="alert">{error}</span> : null}
     </label>
   )
