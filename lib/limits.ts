@@ -23,6 +23,8 @@ export const limits = {
   seoTitle: 70,
   seoDescription: 160,
   ogImageUrl: 500,
+  youtubeUrl: 300,
+  stripePriceId: 80,
   programmeTime: 40,
   programmeTitle: 80,
   programmeDescription: 200,

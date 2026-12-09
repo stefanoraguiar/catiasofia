@@ -7,7 +7,7 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   "connect-src 'self' https://*.stripe.com",
-  "frame-src https://*.stripe.com https://checkout.stripe.com",
+  "frame-src https://*.stripe.com https://checkout.stripe.com https://www.youtube-nocookie.com",
   "form-action 'self' https: https://checkout.stripe.com https://*.stripe.com",
   "base-uri 'self'",
   "object-src 'none'",
