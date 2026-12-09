@@ -16,7 +16,7 @@ Three fixed image slots live in that file:
 
 Older files without `photo2*` / `photo3*` still load; those slots stay empty. A file with no hero image fails validation and will not publish. The public pages are generated from those files at build time and refresh about once an hour, so an event can move into Memória after it ends without a new edit.
 
-Images chosen in the admin stay in the browser until «Guardar evento». That one save commits the JSON together with any new, replaced, or removed images under `public/events/<slug>/`. Deleting an event removes that folder in the same commit. A pasted `https://` address also works, and uploads stay disabled until the slug is valid.
+Images chosen in the admin stay in the browser until «Guardar evento». That one save commits the JSON together with any new, replaced, or removed images under `public/events/<slug>/`. Deleting an event removes that folder in the same commit. A pasted `https://` address also works, and uploads stay disabled until the slug is valid. An optional YouTube link is stored as a video id and embedded with the privacy-enhanced player. A fixed-price event can optionally use a Stripe `price_` id; donations and free signups keep their own flows. The admin form shows a live preview of the public page while you type.
 
 The placeholder event is `content/events/evento-exemplo.json`. It is not a real gathering.
 

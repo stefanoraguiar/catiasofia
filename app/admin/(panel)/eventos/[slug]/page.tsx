@@ -15,14 +15,14 @@ export default async function EditEventPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ guardado?: string; erro?: string }>
+  searchParams: Promise<{ guardado?: string; erro?: string; aviso?: string }>
 }) {
   const { slug } = await params
   const query = await searchParams
   const file = await readEvent(slug)
   if (!file) notFound()
   return (
-    <main id="conteudo">
+    <main id="conteudo" className="xl:relative xl:left-1/2 xl:w-screen xl:max-w-[92rem] xl:-translate-x-1/2 xl:px-6">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-sm text-muted">{copy.admin.edit}</p>
@@ -47,6 +47,7 @@ export default async function EditEventPage({
         initial={formValuesFromEvent(file.event)}
         savedKey={query.guardado ?? ""}
         writeMode={contentWriteMode()}
+        priceWarning={query.aviso === "preco"}
       />
     </main>
   )

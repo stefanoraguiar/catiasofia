@@ -1,8 +1,10 @@
 "use client"
 
-import { useActionState, useState } from "react"
+import { useActionState, useDeferredValue, useMemo, useState } from "react"
 import { saveEvent } from "@/app/actions/admin"
+import { EventPreviewDrawer, EventPreviewFrame } from "@/components/admin/event-preview"
 import { SaveStatus } from "@/components/admin/save-status"
+import { previewEventFromForm } from "@/lib/preview-event"
 import { copy, eventFormats, eventStatuses, eventTypes, registrationModes } from "@/lib/copy"
 import { limits } from "@/lib/limits"
 import { prepareImageFile } from "@/lib/prepare-image"
@@ -24,12 +26,14 @@ export function EventForm({
   initial,
   savedKey = "",
   writeMode,
+  priceWarning = false,
 }: {
   originalSlug: string | null
   fileSha: string
   initial: EventFormValues
   savedKey?: string
   writeMode: "local" | "github"
+  priceWarning?: boolean
 }) {
   const [state, action, pending] = useActionState(saveEvent, {} as ActionState)
   const [values, setValues] = useState(initial)
@@ -40,6 +44,21 @@ export function EventForm({
   const [testimonials, setTestimonials] = useState<Row<Testimonial>[]>(() => withKeys(initial.testimonials, "t"))
   const [staged, setStaged] = useState<Record<string, { file: File; preview: string }>>({})
   const slugReady = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(values.slug)
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const previewEvent = useMemo(() => previewEventFromForm({
+    values: {
+      ...values,
+      heroImageUrl: staged.heroImageFile?.preview || values.heroImageUrl,
+      photo2Url: staged.photo2ImageFile?.preview || values.photo2Url,
+      photo3Url: staged.photo3ImageFile?.preview || values.photo3Url,
+      ogImageUrl: staged.ogImageFile?.preview || values.ogImageUrl,
+    },
+    programme,
+    facilitators: facilitators.map((item) => ({ ...item, photoUrl: staged[item.key]?.preview || item.photoUrl })),
+    gallery: gallery.map((item) => ({ ...item, url: staged[item.key]?.preview || item.url })),
+    testimonials,
+  }), [values, staged, programme, facilitators, gallery, testimonials])
+  const deferredPreview = useDeferredValue(previewEvent)
 
   function set<K extends keyof EventFormValues>(key: K, value: EventFormValues[K]) {
     setValues((current) => ({ ...current, [key]: value }))
@@ -66,6 +85,7 @@ export function EventForm({
   }
 
   return (
+    <div className="xl:grid xl:grid-cols-[minmax(0,1.05fr)_minmax(22rem,0.95fr)] xl:items-start xl:gap-8">
     <form
       action={(formData) => {
         formData.set("slug", slugify(String(formData.get("slug") ?? values.slug)))
@@ -90,6 +110,7 @@ export function EventForm({
       {savedKey && !state.error && !(state.fieldErrors && Object.keys(state.fieldErrors).length > 0) ? (
         <SaveStatus savedKey={savedKey} writeMode={writeMode} />
       ) : null}
+      {priceWarning ? <p className="rounded-2xl border border-line bg-card px-4 py-3 text-sm" role="status">{copy.admin.stripePriceMismatch}</p> : null}
       {state.error ? <p className="rounded-2xl bg-blush/40 px-4 py-3 text-sm" role="alert">{state.error}</p> : null}
       {state.fieldErrors && Object.keys(state.fieldErrors).length > 0 ? (
         <div className="rounded-2xl bg-blush/40 px-4 py-3 text-sm" role="alert">
@@ -173,6 +194,7 @@ export function EventForm({
 
       <Section title={copy.admin.sections.about}>
         <TextField name="about" {...copy.admin.fields.about} maxLength={limits.about} multiline value={values.about} onChange={(value) => set("about", value)} />
+        <TextField name="youtubeUrl" {...copy.admin.fields.youtubeUrl} maxLength={limits.youtubeUrl} type="url" value={values.youtubeUrl} error={state.fieldErrors?.youtubeUrl} onChange={(value) => set("youtubeUrl", value)} />
       </Section>
 
       <Section title={copy.admin.sections.programme}>
@@ -222,6 +244,9 @@ export function EventForm({
       <Section title={copy.admin.sections.cta}>
         <TextField name="ctaLabel" {...copy.admin.fields.ctaLabel} maxLength={limits.ctaLabel} value={values.ctaLabel} onChange={(value) => set("ctaLabel", value)} />
         <SelectField name="registrationMode" {...copy.admin.fields.registrationMode} value={values.registrationMode} onChange={(value) => set("registrationMode", value as EventFormValues["registrationMode"])} options={registrationModes.map((item) => [item, copy.modes[item]])} />
+        {values.registrationMode === "paid" ? (
+          <TextField name="stripePriceId" {...copy.admin.fields.stripePriceId} maxLength={limits.stripePriceId} value={values.stripePriceId} error={state.fieldErrors?.stripePriceId} onChange={(value) => set("stripePriceId", value)} />
+        ) : null}
         <TextField name="externalUrl" {...copy.admin.fields.externalUrl} maxLength={limits.externalUrl} type="url" value={values.externalUrl} error={state.fieldErrors?.externalUrl} onChange={(value) => set("externalUrl", value)} />
       </Section>
 
@@ -262,12 +287,20 @@ export function EventForm({
         <ImageField name="ogImageUrl" {...copy.admin.fields.ogImageUrl} maxLength={limits.ogImageUrl} enabled={slugReady} value={values.ogImageUrl} preview={staged.ogImageFile?.preview} error={state.fieldErrors?.ogImageUrl} onChange={(value) => set("ogImageUrl", value)} onFile={(file) => stageFile("ogImageFile", file)} />
       </Section>
 
-      <div className="sticky bottom-3 z-20">
+      <div className="sticky bottom-3 z-20 flex flex-wrap gap-3">
+        <div className="xl:hidden">
+          <button type="button" className="btn btn-ghost" onClick={() => setPreviewOpen(true)}>{copy.admin.preview}</button>
+        </div>
         <button className="btn w-full shadow-lg md:w-auto" type="submit" disabled={pending} aria-busy={pending}>
           {pending ? copy.admin.saving : copy.admin.save}
         </button>
       </div>
     </form>
+    <div className="sticky top-4 hidden xl:block">
+      <EventPreviewFrame event={deferredPreview} />
+    </div>
+    {previewOpen ? <EventPreviewDrawer event={deferredPreview} onClose={() => setPreviewOpen(false)} /> : null}
+    </div>
   )
 }
 

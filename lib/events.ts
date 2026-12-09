@@ -48,6 +48,7 @@ export function toPublicEvent(event: StoredEvent): PublicEvent {
     seoTitle: event.seoTitle,
     seoDescription: event.seoDescription,
     ogImageUrl: event.ogImageUrl,
+    youtubeId: event.youtubeId,
     isPast: isPastEvent({
       startAt: new Date(event.startAt),
       endAt: event.endAt ? new Date(event.endAt) : null,

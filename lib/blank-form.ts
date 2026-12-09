@@ -47,5 +47,7 @@ export function blankEventForm(): EventFormValues {
     seoTitle: "",
     seoDescription: "",
     ogImageUrl: "",
+    youtubeUrl: "",
+    stripePriceId: "",
   }
 }

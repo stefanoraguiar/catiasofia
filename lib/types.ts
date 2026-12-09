@@ -66,6 +66,8 @@ export type EventFormValues = {
   seoTitle: string
   seoDescription: string
   ogImageUrl: string
+  youtubeUrl: string
+  stripePriceId: string
 }
 
 export type PublicEvent = {
@@ -112,6 +114,7 @@ export type PublicEvent = {
   seoTitle: string
   seoDescription: string
   ogImageUrl: string
+  youtubeId: string
   isPast: boolean
   updatedAt: string
 }

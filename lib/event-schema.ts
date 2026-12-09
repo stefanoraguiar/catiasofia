@@ -13,6 +13,7 @@ import {
 import { isDateTimeInput, lisbonInputToUtc, toLisbonInputValue } from "@/lib/dates"
 import { limits } from "@/lib/limits"
 import { centsToInput, eurosToCents, isAllowedAmount } from "@/lib/money"
+import { youtubeIdFromUrl, youtubeWatchUrl } from "@/lib/youtube"
 import type { EventFormValues, Facilitator, GalleryItem, ProgrammeItem, Testimonial } from "@/lib/types"
 
 const programmeItem = z.object({
@@ -81,6 +82,8 @@ export const storedEventSchema = z.object({
   seoTitle: z.string().max(limits.seoTitle),
   seoDescription: z.string().max(limits.seoDescription),
   ogImageUrl: z.string().max(limits.ogImageUrl),
+  youtubeId: z.string().regex(/^[A-Za-z0-9_-]{0,11}$/),
+  stripePriceId: z.string().regex(/^$|^price_[A-Za-z0-9]+$/),
 })
 
 export type StoredEvent = z.infer<typeof storedEventSchema>
@@ -92,6 +95,8 @@ const photoDefaults = {
   photo3Url: "",
   photo3Alt: "",
   photo3Caption: "",
+  youtubeId: "",
+  stripePriceId: "",
 }
 
 /** Older files may omit the optional photo slots. The hero stays required. */
@@ -209,6 +214,8 @@ export function parseEventForm(formData: FormData):
     seoTitle: str(formData, "seoTitle"),
     seoDescription: str(formData, "seoDescription"),
     ogImageUrl: str(formData, "ogImageUrl").trim(),
+    youtubeUrl: str(formData, "youtubeUrl").trim(),
+    stripePriceId: str(formData, "stripePriceId").trim(),
     programme,
     facilitators,
     gallery,
@@ -251,6 +258,8 @@ export function parseEventForm(formData: FormData):
     seoTitle: text(limits.seoTitle),
     seoDescription: text(limits.seoDescription),
     ogImageUrl: z.string().max(limits.ogImageUrl),
+    youtubeUrl: z.string().max(limits.youtubeUrl),
+    stripePriceId: z.string().max(limits.stripePriceId),
     programme: z.array(programmeItem).max(limits.programmeMax),
     facilitators: z.array(facilitator).max(limits.facilitatorMax),
     gallery: z.array(galleryItem).max(limits.galleryMax),
@@ -281,6 +290,12 @@ export function parseEventForm(formData: FormData):
     data.testimonials.forEach((item, index) => {
       if (!item.quote || !item.author) ctx.addIssue({ code: "custom", path: ["testimonials", index, "quote"], message: copy.validation.testimonial })
     })
+    if (data.youtubeUrl && youtubeIdFromUrl(data.youtubeUrl) === null) {
+      ctx.addIssue({ code: "custom", path: ["youtubeUrl"], message: copy.validation.youtube })
+    }
+    if (data.registrationMode === "paid" && data.stripePriceId && !/^price_[A-Za-z0-9]+$/.test(data.stripePriceId)) {
+      ctx.addIssue({ code: "custom", path: ["stripePriceId"], message: copy.validation.stripePriceFormat })
+    }
     if (data.registrationMode === "paid" && (price == null || !isAllowedAmount(price))) {
       ctx.addIssue({ code: "custom", path: ["priceAmount"], message: copy.validation.priceAmount })
     }
@@ -308,8 +323,11 @@ export function parseEventForm(formData: FormData):
   if (!parsed.success) return { ok: false, fieldErrors: { ...fieldErrors, ...issues(parsed.error) } }
   if (Object.keys(fieldErrors).length > 0) return { ok: false, fieldErrors }
 
+  const youtubeId = youtubeIdFromUrl(parsed.data.youtubeUrl) || ""
+  const { youtubeUrl, ...withoutYoutubeUrl } = parsed.data
+  void youtubeUrl
   const stored = storedEventSchema.parse({
-    ...parsed.data,
+    ...withoutYoutubeUrl,
     startAt: lisbonInputToUtc(parsed.data.startAt).toISOString(),
     endAt: parsed.data.endAt ? lisbonInputToUtc(parsed.data.endAt).toISOString() : null,
     priceAmountCents: price,
@@ -317,6 +335,8 @@ export function parseEventForm(formData: FormData):
     donationMaxCents: donationMax,
     capacity,
     ctaLabel: parsed.data.ctaLabel || copy.register.submit,
+    youtubeId,
+    stripePriceId: parsed.data.registrationMode === "paid" ? parsed.data.stripePriceId : "",
   })
   return { ok: true, data: stored }
 }
@@ -402,6 +422,8 @@ export function formValuesFromEvent(event: StoredEvent): EventFormValues {
     seoTitle: event.seoTitle,
     seoDescription: event.seoDescription,
     ogImageUrl: event.ogImageUrl,
+    youtubeUrl: youtubeWatchUrl(event.youtubeId),
+    stripePriceId: event.stripePriceId,
   }
 }
 

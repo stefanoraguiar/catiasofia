@@ -28,8 +28,9 @@ export function SaveStatus({
   useEffect(() => {
     if (!savedKey) return
     const url = new URL(window.location.href)
-    if (url.searchParams.has("guardado")) {
+    if (url.searchParams.has("guardado") || url.searchParams.has("aviso")) {
       url.searchParams.delete("guardado")
+      url.searchParams.delete("aviso")
       const query = url.searchParams.toString()
       window.history.replaceState(window.history.state, "", `${url.pathname}${query ? `?${query}` : ""}${url.hash}`)
     }

@@ -25,7 +25,9 @@ export function EventTemplate({
   return (
     <article>
       {preview ? (
-        <p className="bg-blush px-4 py-3 text-center text-sm text-ink">{copy.event.previewBanner}</p>
+        <p className="px-4 pt-4">
+          <span className="inline-block rounded-full bg-blush/40 px-3 py-1 text-xs tracking-wide text-ink">{copy.admin.previewBadge}</span>
+        </p>
       ) : null}
       {event.isExample ? (
         <p className="bg-ink px-4 py-3 text-center text-sm text-white">{copy.event.example}</p>
@@ -40,15 +42,7 @@ export function EventTemplate({
       <div className="bg-ink">
         {event.heroImageUrl ? (
           <div className="relative mx-auto aspect-[4/3] max-h-[70vh] w-full md:aspect-[16/8]">
-            <Image
-              src={event.heroImageUrl}
-              alt={event.heroImageAlt || ""}
-              fill
-              priority
-              sizes="100vw"
-              className="object-cover"
-              unoptimized
-            />
+            <CoverImage src={event.heroImageUrl} alt={event.heroImageAlt || ""} priority />
           </div>
         ) : (
           <div className="h-48 bg-[radial-gradient(circle_at_70%_40%,#f48a8a,transparent_36%),#112f4a]" />
@@ -104,6 +98,22 @@ export function EventTemplate({
           </Block>
         ) : null}
 
+        {event.youtubeId ? (
+          <div className="mt-8 overflow-hidden rounded-3xl bg-ink">
+            <div className="relative aspect-video">
+              <iframe
+                className="absolute inset-0 h-full w-full"
+                src={`https://www.youtube-nocookie.com/embed/${event.youtubeId}`}
+                title={copy.event.videoFrame(event.title)}
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            </div>
+          </div>
+        ) : null}
+
         <SpotPhoto url={event.photo3Url} alt={event.photo3Alt} caption={event.photo3Caption} />
 
         {event.programme.length > 0 ? (
@@ -134,14 +144,7 @@ export function EventTemplate({
               {event.facilitators.map((person) => (
                 <li key={person.name} className="flex gap-4">
                   {person.photoUrl ? (
-                    <Image
-                      src={person.photoUrl}
-                      alt=""
-                      width={80}
-                      height={80}
-                      className="h-20 w-20 shrink-0 rounded-full object-cover"
-                      unoptimized
-                    />
+                    <Portrait src={person.photoUrl} />
                   ) : null}
                   <div>
                     <p className="font-serif text-2xl">{person.name}</p>
@@ -192,14 +195,7 @@ export function EventTemplate({
             <ul className="grid gap-4 sm:grid-cols-2">
               {event.gallery.map((image) => (
                 <li key={image.url}>
-                  <Image
-                    src={image.url}
-                    alt={image.alt}
-                    width={800}
-                    height={600}
-                    className="aspect-[4/3] w-full rounded-2xl object-cover"
-                    unoptimized
-                  />
+                  <FrameImage src={image.url} alt={image.alt} />
                 </li>
               ))}
             </ul>
@@ -226,16 +222,18 @@ export function EventTemplate({
           <p className="font-serif text-2xl italic">{copy.event.closing}</p>
           <div className="mt-5 flex flex-wrap gap-3">
             {showForm ? (
-              <a className="btn" href="#inscricao">
-                {event.ctaLabel}
-              </a>
+              preview ? <button type="button" className="btn">{event.ctaLabel}</button> : <a className="btn" href="#inscricao">{event.ctaLabel}</a>
             ) : null}
-            <a className="btn btn-ghost" href={CONTACT_PAGE}>
-              {copy.nav.talk}
-            </a>
-            <Link className="btn btn-ghost" href="/eventos">
-              {copy.nav.events}
-            </Link>
+            {preview ? (
+              <button type="button" className="btn btn-ghost">{copy.nav.talk}</button>
+            ) : (
+              <a className="btn btn-ghost" href={CONTACT_PAGE}>{copy.nav.talk}</a>
+            )}
+            {preview ? (
+              <button type="button" className="btn btn-ghost">{copy.nav.events}</button>
+            ) : (
+              <Link className="btn btn-ghost" href="/eventos">{copy.nav.events}</Link>
+            )}
           </div>
         </div>
       </div>
@@ -248,11 +246,42 @@ function SpotPhoto({ url, alt, caption }: { url: string; alt: string; caption: s
   return (
     <figure className="mt-8">
       <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-ink">
-        <Image src={url} alt={alt} fill sizes="(min-width: 768px) 720px, 100vw" className="object-cover" unoptimized />
+        <CoverImage src={url} alt={alt} />
       </div>
       {caption ? <figcaption className="mt-3 text-sm text-muted">{caption}</figcaption> : null}
     </figure>
   )
+}
+
+function CoverImage({ src, alt, priority = false }: { src: string; alt: string; priority?: boolean }) {
+  if (src.startsWith("blob:")) {
+    return (
+      // blob: previews are local and short-lived; next/image does not accept them.
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt={alt} className="absolute inset-0 h-full w-full object-cover" />
+    )
+  }
+  return <Image src={src} alt={alt} fill priority={priority} sizes="(min-width: 768px) 720px, 100vw" className="object-cover" unoptimized />
+}
+
+function Portrait({ src }: { src: string }) {
+  if (src.startsWith("blob:")) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt="" className="h-20 w-20 shrink-0 rounded-full object-cover" />
+    )
+  }
+  return <Image src={src} alt="" width={80} height={80} className="h-20 w-20 shrink-0 rounded-full object-cover" unoptimized />
+}
+
+function FrameImage({ src, alt }: { src: string; alt: string }) {
+  if (src.startsWith("blob:")) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={src} alt={alt} className="aspect-[4/3] w-full rounded-2xl object-cover" />
+    )
+  }
+  return <Image src={src} alt={alt} width={800} height={600} className="aspect-[4/3] w-full rounded-2xl object-cover" unoptimized />
 }
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {

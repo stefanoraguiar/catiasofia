@@ -66,13 +66,17 @@ export function RegistrationPanel(props: Props) {
       <Panel>
         <p className="text-sm text-muted">{copy.event.externalNote}</p>
         <Spots left={spotsLeft} />
-        <a className="btn mt-6" href={props.externalUrl}>{props.ctaLabel}</a>
+        {props.preview ? (
+          <button type="button" className="btn mt-6" disabled>{props.ctaLabel}</button>
+        ) : (
+          <a className="btn mt-6" href={props.externalUrl}>{props.ctaLabel}</a>
+        )}
       </Panel>
     )
   }
 
   if (props.mode === "free") {
-    return <FreeSignupSlot slug={props.slug} action={props.freeSignupAction} />
+    return <FreeSignupSlot slug={props.slug} action={props.freeSignupAction} preview={props.preview} />
   }
 
   if (spotsLeft === 0) {
@@ -96,7 +100,7 @@ export function RegistrationPanel(props: Props) {
       ) : null}
       {props.mode === "donation" ? <p className="mt-3 text-sm">{copy.register.amountHelp(minLabel, maxLabel)}</p> : null}
       {props.preview ? <p className="mt-3 text-sm text-muted">{copy.event.previewBanner}</p> : null}
-      <form action={action} className="mt-5 space-y-4" noValidate>
+      <form action={props.preview ? undefined : action} className="mt-5 space-y-4" noValidate onSubmit={props.preview ? (event) => event.preventDefault() : undefined}>
         <input type="hidden" name="slug" value={props.slug} />
         <Honeypot />
         <Field id="nome" name="name" label={copy.register.name} maxLength={limits.personName} autoComplete="name" error={state.fieldErrors?.name} required />

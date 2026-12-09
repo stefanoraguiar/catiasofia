@@ -7,6 +7,8 @@ import { deleteEvent, listEvents, readEvent, saveEventFiles } from "@/lib/conten
 import { parseEventForm, type StoredEvent } from "@/lib/event-schema"
 import { safeImageName } from "@/lib/git-tree"
 import { requireAdmin } from "@/lib/session"
+import { getStripe } from "@/lib/stripe"
+import { checkStoredPrice } from "@/lib/stripe-price"
 import { slugify } from "@/lib/slug"
 import type { ActionState } from "@/lib/types"
 
@@ -68,11 +70,21 @@ export async function saveEvent(_prev: ActionState, formData: FormData): Promise
   if (!parsed.ok) return { fieldErrors: parsed.fieldErrors }
   const originalSlug = String(formData.get("originalSlug") ?? "") || null
   const sha = String(formData.get("fileSha") ?? "") || null
+  let priceWarning = false
+  if (parsed.data.registrationMode === "paid" && parsed.data.stripePriceId) {
+    const stripe = getStripe()
+    if (stripe) {
+      const check = await checkStoredPrice(stripe, parsed.data.stripePriceId, parsed.data.priceAmountCents)
+      if (!check.ok) return { fieldErrors: { stripePriceId: check.error } }
+      priceWarning = check.warning
+    }
+  }
   const saved = await saveEventFiles(parsed.data, sha, originalSlug, attached.uploads)
   if (!saved.ok) return { error: saved.error, fieldErrors: saved.conflict && !originalSlug ? { slug: saved.error } : undefined }
   if (originalSlug && originalSlug !== parsed.data.slug) refresh(originalSlug)
   refresh(parsed.data.slug)
-  redirect(`/admin/eventos/${parsed.data.slug}?guardado=${Date.now().toString(36)}`)
+  const aviso = priceWarning ? "&aviso=preco" : ""
+  redirect(`/admin/eventos/${parsed.data.slug}?guardado=${Date.now().toString(36)}${aviso}`)
 }
 
 export async function duplicateEvent(slug: string) {

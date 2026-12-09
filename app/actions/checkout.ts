@@ -10,7 +10,8 @@ import { eurosToCents, isAllowedAmount } from "@/lib/money"
 import { paidPlaces } from "@/lib/participants"
 import { normalizePhone } from "@/lib/phone"
 import { siteUrl } from "@/lib/site"
-import { getStripe, STRIPE_INTEGRATION_ID } from "@/lib/stripe"
+import { createCheckoutSession } from "@/lib/checkout-session"
+import { getStripe } from "@/lib/stripe"
 import type { ActionState } from "@/lib/types"
 
 const personSchema = z.object({
@@ -73,47 +74,20 @@ export async function startCheckout(_prev: ActionState, formData: FormData): Pro
   const email = parsed.data.email.toLowerCase()
   const phone = normalizePhone(parsed.data.phone) ?? ""
   try {
-    const session = await stripe.checkout.sessions.create(
-      {
-        mode: "payment",
-        customer_email: email,
-        client_reference_id: event.slug,
-        phone_number_collection: { enabled: true },
-        metadata: {
-          eventSlug: event.slug,
-          attendeeName: parsed.data.name,
-          attendeeEmail: email,
-          phone,
-        },
-        payment_intent_data: {
-          description: event.title.slice(0, 200),
-          metadata: {
-            eventSlug: event.slug,
-            attendeeName: parsed.data.name,
-            attendeeEmail: email,
-            phone,
-          },
-        },
-        locale: "pt",
-        integration_identifier: STRIPE_INTEGRATION_ID,
-        success_url: `${siteUrl()}/checkout/sucesso?session_id={CHECKOUT_SESSION_ID}`,
-        cancel_url: `${siteUrl()}/checkout/cancelado?evento=${event.slug}`,
-        line_items: [
-          {
-            quantity: 1,
-            price_data: {
-              currency: "eur",
-              unit_amount: amountCents,
-              product_data: {
-                name: event.title.slice(0, 120),
-                description: event.subtitle.slice(0, 300) || undefined,
-              },
-            },
-          },
-        ],
-      },
-      { idempotencyKey: `checkout_${event.slug}_${email}_${phone}_${amountCents}_${Math.floor(Date.now() / 60000)}` },
-    )
+    const session = await createCheckoutSession(stripe, {
+      registrationMode: event.registrationMode,
+      stripePriceId: event.stripePriceId,
+      title: event.title,
+      subtitle: event.subtitle,
+      amountCents,
+      slug: event.slug,
+      email,
+      name: parsed.data.name,
+      phone,
+      successUrl: `${siteUrl()}/checkout/sucesso?session_id={CHECKOUT_SESSION_ID}`,
+      cancelUrl: `${siteUrl()}/checkout/cancelado?evento=${event.slug}`,
+      idempotencyKey: `checkout_${event.slug}_${email}_${phone}_${amountCents}_${Math.floor(Date.now() / 60000)}`,
+    })
     if (!session.url) return { error: copy.validation.generic }
     redirect(session.url)
   } catch (error) {
