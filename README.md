@@ -52,11 +52,11 @@ The admin login is one password (`ADMIN_PASSWORD`). The session is an httpOnly c
 | `GITHUB_BRANCH` | for GitHub saves | Branch Vercel deploys, usually `main` |
 | `STRIPE_SECRET_KEY` | for paid events | Restricted key. Checkout Sessions write to charge, read to list participants. Prices and Products write if `price_data` is refused |
 | `NEWSLETTER_FORM_ACTION` | no | URL that receives a form field `email`. Empty shows «Fala comigo» |
-| `FREE_SIGNUP_FORM_ACTION` | no | URL that receives `name`, `email` and `event`. Empty shows «Fala comigo» |
+| `FREE_SIGNUP_FORM_ACTION` | no | URL that receives `name`, `email`, `phone` and `event`. Empty shows «Fala comigo» |
 
 No `DATABASE_URL`. No Prisma. No Blob token. No webhook secret.
 
-Stripe Checkout does not send `payment_method_types` (dynamic payment methods). Stripe Tax stays off until there is an active tax registration. Sessions are tagged with metadata `eventSlug`, `attendeeName` and `attendeeEmail`. The participants screen searches Checkout Sessions with that slug. A paid, complete session counts as a place. The success page reads the Checkout Session from Stripe to show the online link; it does not store a registration. There is no webhook, because there is nothing local to update.
+Stripe Checkout does not send `payment_method_types` (dynamic payment methods). Stripe Tax stays off until there is an active tax registration. Sessions are tagged with metadata `eventSlug`, `attendeeName`, `attendeeEmail` and `phone`. Checkout also collects `customer_details.phone`. The participants screen prefers that number and falls back to `metadata.phone`. It lists Checkout Sessions with the event slug. A paid, complete session counts as a place. The success page reads the Checkout Session from Stripe to show the online link; it does not store a registration. There is no webhook, because there is nothing local to update.
 
 If two saves overlap, the GitHub file sha (or the local file hash) no longer matches and the admin asks Cátia to reload instead of overwriting.
 
@@ -68,7 +68,7 @@ If two saves overlap, the GitHub file sha (or the local file hash) no longer mat
 4. Set `STRIPE_SECRET_KEY` when tickets or donations should charge. Add the webhook only if you later introduce a service that needs it. This app does not expose one.
 5. Add the domain `eventos.catiasofiarituais.com`.
 
-Saving in the admin commits the event JSON and its image changes together, in one commit, to `GITHUB_BRANCH`. Vercel rebuilds from that push. The admin says the public site follows in about 1–2 minutes. A sha mismatch is shown as a conflict, not a silent overwrite.
+Saving in the admin commits the event JSON and its image changes together, in one commit, to `GITHUB_BRANCH`. Vercel rebuilds from that push. After a successful save, the admin says the public site follows in about 1–2 minutes. A sha mismatch is shown as a conflict, not a silent overwrite.
 
 ### DNS at PTISP / mydnspt
 
@@ -82,6 +82,6 @@ Do not change the apex or `www` records. If Vercel shows a different CNAME targe
 
 ## Extension points
 
-Free on-site signups and the newsletter are not stored. `components/free-signup-slot.tsx` and `components/newsletter-block.tsx` post to `FREE_SIGNUP_FORM_ACTION` and `NEWSLETTER_FORM_ACTION` when those are set. Until then they show «Fala comigo». A free event can also use registration mode «ligação externa» and send people to another URL. No provider is chosen here.
+Free on-site signups and the newsletter are not stored. `components/free-signup-slot.tsx` and `components/newsletter-block.tsx` post to `FREE_SIGNUP_FORM_ACTION` and `NEWSLETTER_FORM_ACTION` when those are set. A free signup sends `name`, `email`, `phone` and `event`. Until then they show «Fala comigo». A free event can also use registration mode «ligação externa» and send people to another URL. No provider is chosen here.
 
 The Adobe Fonts on the main site are not licensed for this app. Cormorant Garamond, Montserrat and Josefin Sans stand in, behind CSS variables. The floral mark is a placeholder in `components/logo.tsx`.

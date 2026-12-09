@@ -5,7 +5,7 @@ import { limits } from "@/lib/limits"
 /**
  * Extension point for on-site free registration.
  * Nothing is stored in this project. Set FREE_SIGNUP_FORM_ACTION to post
- * name, email and event slug to a future service, or use registration mode "external".
+ * name, email, phone and event slug to a future service, or use registration mode "external".
  */
 export function FreeSignupSlot({ slug, action }: { slug: string; action?: string | null }) {
   if (!action) {
@@ -30,6 +30,11 @@ export function FreeSignupSlot({ slug, action }: { slug: string; action?: string
       <label className="block text-sm" htmlFor="email">
         {copy.register.email}
         <input id="email" name="email" type="email" required maxLength={limits.email} autoComplete="email" className="field mt-2" />
+      </label>
+      <label className="block text-sm" htmlFor="telemovel">
+        {copy.register.phone}
+        <span id="telemovel-help" className="mt-1 block text-muted">{copy.register.phoneHelp}</span>
+        <input id="telemovel" name="phone" type="tel" required maxLength={limits.phone} autoComplete="tel" inputMode="tel" aria-describedby="telemovel-help" className="field mt-2" />
       </label>
       <button className="btn" type="submit">
         {copy.register.submit}

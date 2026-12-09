@@ -8,6 +8,7 @@ import { readPublishedEvent } from "@/lib/content"
 import { limits } from "@/lib/limits"
 import { eurosToCents, isAllowedAmount } from "@/lib/money"
 import { paidPlaces } from "@/lib/participants"
+import { normalizePhone } from "@/lib/phone"
 import { siteUrl } from "@/lib/site"
 import { getStripe, STRIPE_INTEGRATION_ID } from "@/lib/stripe"
 import type { ActionState } from "@/lib/types"
@@ -15,6 +16,7 @@ import type { ActionState } from "@/lib/types"
 const personSchema = z.object({
   name: z.string().trim().min(2, copy.validation.name).max(limits.personName),
   email: z.string().trim().email(copy.validation.email).max(limits.email),
+  phone: z.string().trim().max(limits.phone).refine((value) => normalizePhone(value) !== null, copy.validation.phone),
   consent: z.literal("true", { error: copy.validation.consent }),
 })
 
@@ -23,6 +25,7 @@ export async function startCheckout(_prev: ActionState, formData: FormData): Pro
   const parsed = personSchema.safeParse({
     name: formData.get("name"),
     email: formData.get("email"),
+    phone: formData.get("phone"),
     consent: formData.get("consent"),
   })
   if (!parsed.success) {
@@ -68,16 +71,19 @@ export async function startCheckout(_prev: ActionState, formData: FormData): Pro
   }
 
   const email = parsed.data.email.toLowerCase()
+  const phone = normalizePhone(parsed.data.phone) ?? ""
   try {
     const session = await stripe.checkout.sessions.create(
       {
         mode: "payment",
         customer_email: email,
         client_reference_id: event.slug,
+        phone_number_collection: { enabled: true },
         metadata: {
           eventSlug: event.slug,
           attendeeName: parsed.data.name,
           attendeeEmail: email,
+          phone,
         },
         payment_intent_data: {
           description: event.title.slice(0, 200),
@@ -85,6 +91,7 @@ export async function startCheckout(_prev: ActionState, formData: FormData): Pro
             eventSlug: event.slug,
             attendeeName: parsed.data.name,
             attendeeEmail: email,
+            phone,
           },
         },
         locale: "pt",
@@ -105,7 +112,7 @@ export async function startCheckout(_prev: ActionState, formData: FormData): Pro
           },
         ],
       },
-      { idempotencyKey: `checkout_${event.slug}_${email}_${amountCents}_${Math.floor(Date.now() / 60000)}` },
+      { idempotencyKey: `checkout_${event.slug}_${email}_${phone}_${amountCents}_${Math.floor(Date.now() / 60000)}` },
     )
     if (!session.url) return { error: copy.validation.generic }
     redirect(session.url)

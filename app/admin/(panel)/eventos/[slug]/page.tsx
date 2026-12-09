@@ -45,7 +45,7 @@ export default async function EditEventPage({
         originalSlug={file.event.slug}
         fileSha={file.sha}
         initial={formValuesFromEvent(file.event)}
-        saved={query.guardado === "1"}
+        savedKey={query.guardado ?? ""}
         writeMode={contentWriteMode()}
       />
     </main>

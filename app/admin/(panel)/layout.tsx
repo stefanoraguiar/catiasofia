@@ -1,7 +1,6 @@
 import Link from "next/link"
 import { redirect } from "next/navigation"
 import { Logo } from "@/components/logo"
-import { contentWriteMode } from "@/lib/content-mode"
 import { copy } from "@/lib/copy"
 import { clearAdminSession, requireAdmin } from "@/lib/session"
 
@@ -9,7 +8,6 @@ export const dynamic = "force-dynamic"
 
 export default async function AdminPanelLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin()
-  const mode = contentWriteMode()
   return (
     <>
       <header className="border-b border-line bg-card">
@@ -27,10 +25,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
           </nav>
         </div>
       </header>
-      <div className="mx-auto max-w-5xl px-4 py-8">
-        {mode === "github" ? <p className="mb-6 rounded-2xl bg-white px-4 py-3 text-sm">{copy.admin.liveNote}</p> : null}
-        {children}
-      </div>
+      <div className="mx-auto max-w-5xl px-4 py-8">{children}</div>
     </>
   )
 }
