@@ -47,6 +47,10 @@ export type EventFormValues = {
   photo3Url: string
   photo3Alt: string
   photo3Caption: string
+  venuePhoto1Url: string
+  venuePhoto1Alt: string
+  venuePhoto2Url: string
+  venuePhoto2Alt: string
   shortPitch: string
   about: string
   programme: ProgrammeItem[]
@@ -94,6 +98,10 @@ export type PublicEvent = {
   photo3Url: string
   photo3Alt: string
   photo3Caption: string
+  venuePhoto1Url: string
+  venuePhoto1Alt: string
+  venuePhoto2Url: string
+  venuePhoto2Alt: string
   shortPitch: string
   about: string
   programme: ProgrammeItem[]

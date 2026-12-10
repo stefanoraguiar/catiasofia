@@ -51,6 +51,8 @@ export function EventForm({
       heroImageUrl: staged.heroImageFile?.preview || values.heroImageUrl,
       photo2Url: staged.photo2ImageFile?.preview || values.photo2Url,
       photo3Url: staged.photo3ImageFile?.preview || values.photo3Url,
+      venuePhoto1Url: staged.venue1ImageFile?.preview || values.venuePhoto1Url,
+      venuePhoto2Url: staged.venue2ImageFile?.preview || values.venuePhoto2Url,
       ogImageUrl: staged.ogImageFile?.preview || values.ogImageUrl,
     },
     programme,
@@ -89,7 +91,7 @@ export function EventForm({
     <form
       action={(formData) => {
         formData.set("slug", slugify(String(formData.get("slug") ?? values.slug)))
-        for (const key of ["heroImageFile", "photo2ImageFile", "photo3ImageFile", "ogImageFile"]) {
+        for (const key of ["heroImageFile", "photo2ImageFile", "photo3ImageFile", "venue1ImageFile", "venue2ImageFile", "ogImageFile"]) {
           const item = staged[key]
           if (item) formData.set(key, item.file)
         }
@@ -171,6 +173,10 @@ export function EventForm({
         <TextField name="venueName" {...copy.admin.fields.venueName} maxLength={limits.venueName} value={values.venueName} onChange={(value) => set("venueName", value)} />
         <TextField name="venueAddress" {...copy.admin.fields.venueAddress} maxLength={limits.venueAddress} value={values.venueAddress} onChange={(value) => set("venueAddress", value)} />
         <TextField name="venueCity" {...copy.admin.fields.venueCity} maxLength={limits.venueCity} value={values.venueCity} error={state.fieldErrors?.venueCity} onChange={(value) => set("venueCity", value)} />
+        <ImageField name="venuePhoto1Url" {...copy.admin.fields.venuePhoto1Url} maxLength={limits.photoUrl} enabled={slugReady} value={values.venuePhoto1Url} preview={staged.venue1ImageFile?.preview} error={state.fieldErrors?.venuePhoto1Url} onChange={(value) => set("venuePhoto1Url", value)} onFile={(file) => stageFile("venue1ImageFile", file)} onRemove={() => { clearStaged("venue1ImageFile"); set("venuePhoto1Url", ""); set("venuePhoto1Alt", "") }} />
+        <TextField name="venuePhoto1Alt" {...copy.admin.fields.venuePhoto1Alt} maxLength={limits.photoAlt} value={values.venuePhoto1Alt} error={state.fieldErrors?.venuePhoto1Alt} onChange={(value) => set("venuePhoto1Alt", value)} />
+        <ImageField name="venuePhoto2Url" {...copy.admin.fields.venuePhoto2Url} maxLength={limits.photoUrl} enabled={slugReady} value={values.venuePhoto2Url} preview={staged.venue2ImageFile?.preview} error={state.fieldErrors?.venuePhoto2Url} onChange={(value) => set("venuePhoto2Url", value)} onFile={(file) => stageFile("venue2ImageFile", file)} onRemove={() => { clearStaged("venue2ImageFile"); set("venuePhoto2Url", ""); set("venuePhoto2Alt", "") }} />
+        <TextField name="venuePhoto2Alt" {...copy.admin.fields.venuePhoto2Alt} maxLength={limits.photoAlt} value={values.venuePhoto2Alt} error={state.fieldErrors?.venuePhoto2Alt} onChange={(value) => set("venuePhoto2Alt", value)} />
         <TextField name="onlineLink" {...copy.admin.fields.onlineLink} maxLength={limits.onlineLink} type="url" value={values.onlineLink} error={state.fieldErrors?.onlineLink} onChange={(value) => set("onlineLink", value)} />
       </Section>
 
@@ -222,7 +228,7 @@ export function EventForm({
             <legend className="px-1 text-sm">{index + 1}</legend>
             <TextField name={`facilitators.${index}.name`} {...copy.admin.fields.facilitatorName} maxLength={limits.facilitatorName} value={item.name} onChange={(name) => updateRow(setFacilitators, index, { name })} />
             <ImageField name={`facilitators.${index}.photoUrl`} {...copy.admin.fields.facilitatorPhoto} maxLength={limits.facilitatorPhoto} enabled={slugReady} value={item.photoUrl} preview={staged[item.key]?.preview} onChange={(photoUrl) => updateRow(setFacilitators, index, { photoUrl })} onFile={(file) => stageFile(item.key, file)} />
-            <TextField name={`facilitators.${index}.bio`} {...copy.admin.fields.facilitatorBio} maxLength={limits.facilitatorBio} multiline value={item.bio} onChange={(bio) => updateRow(setFacilitators, index, { bio })} />
+            <TextField name={`facilitators.${index}.bio`} {...copy.admin.fields.facilitatorBio} multiline value={item.bio} onChange={(bio) => updateRow(setFacilitators, index, { bio })} />
             <button type="button" className="text-sm underline" onClick={() => removeRow(setFacilitators, index)}>{copy.admin.remove}</button>
           </fieldset>
         ))}

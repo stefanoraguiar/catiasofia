@@ -155,6 +155,10 @@ export function EventTemplate({
                 <dd className="text-muted">{[event.venueName, event.venueAddress, event.venueCity].filter(Boolean).join(", ")}</dd>
               </div>
             ) : null}
+            <VenuePhotos
+              first={{ url: event.venuePhoto1Url, alt: event.venuePhoto1Alt }}
+              second={{ url: event.venuePhoto2Url, alt: event.venuePhoto2Alt }}
+            />
             {event.capacity != null ? (
               <div>
                 <dt className="font-medium">{copy.admin.fields.capacity.label}</dt>
@@ -233,6 +237,20 @@ export function EventTemplate({
         </div>
       </div>
     </article>
+  )
+}
+
+function VenuePhotos({ first, second }: { first: { url: string; alt: string }; second: { url: string; alt: string } }) {
+  const photos = [first, second].filter((photo) => photo.url)
+  if (photos.length === 0) return null
+  return (
+    <div className={photos.length === 2 ? "mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2" : "mt-4 max-w-md"}>
+      {photos.map((photo) => (
+        <div key={photo.url} className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-ink">
+          <CoverImage src={photo.url} alt={photo.alt} />
+        </div>
+      ))}
+    </div>
   )
 }
 

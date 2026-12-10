@@ -39,6 +39,8 @@ async function attachUploads(formData: FormData, slug: string): Promise<{ upload
     await take("heroImageFile", (url) => formData.set("heroImageUrl", url))
     await take("photo2ImageFile", (url) => formData.set("photo2Url", url))
     await take("photo3ImageFile", (url) => formData.set("photo3Url", url))
+    await take("venue1ImageFile", (url) => formData.set("venuePhoto1Url", url))
+    await take("venue2ImageFile", (url) => formData.set("venuePhoto2Url", url))
     await take("ogImageFile", (url) => formData.set("ogImageUrl", url))
     for (let index = 0; index < 12; index += 1) {
       await take(`galleryFile.${index}`, (url) => formData.set(`gallery.${index}.url`, url))
