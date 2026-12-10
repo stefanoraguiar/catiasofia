@@ -40,7 +40,7 @@
   "donationMaxCents": null,
   "capacity": 20,
   "ctaLabel": "Inscreve-te aqui!",
-  "registrationMode": "paid",
+  "registrationMode": "free",
   "externalUrl": "",
   "gallery": [],
   "testimonials": [],
