@@ -4,7 +4,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
+  "img-src 'self' data: blob: https://i.ytimg.com https:",
   "font-src 'self' data:",
   "connect-src 'self' https://*.stripe.com",
   "frame-src https://*.stripe.com https://checkout.stripe.com https://www.youtube-nocookie.com",

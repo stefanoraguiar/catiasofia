@@ -5,7 +5,7 @@ import { startCheckout } from "@/app/actions/checkout"
 import { FreeSignupSlot } from "@/components/free-signup-slot"
 import { copy, type EventStatus, type RegistrationMode } from "@/lib/copy"
 import { limits } from "@/lib/limits"
-import { centsToInput, formatEuro } from "@/lib/money"
+import { centsToInput, formatEuro, formatPriceLabel } from "@/lib/money"
 import { CONTACT_PAGE } from "@/lib/site"
 
 type Props = {
@@ -96,7 +96,7 @@ export function RegistrationPanel(props: Props) {
       <h2 className="font-serif text-3xl">{copy.register.title}</h2>
       <Spots left={spotsLeft} />
       {props.mode === "paid" && props.priceAmountCents != null ? (
-        <p className="mt-3 text-sm">{copy.register.fixedPrice}: {props.priceLabel || formatEuro(props.priceAmountCents)}</p>
+        <p className="mt-3 text-sm">{copy.register.fixedPrice}: {formatPriceLabel(props.priceLabel) || formatEuro(props.priceAmountCents)}</p>
       ) : null}
       {props.mode === "donation" ? <p className="mt-3 text-sm">{copy.register.amountHelp(minLabel, maxLabel)}</p> : null}
       {props.preview ? <p className="mt-3 text-sm text-muted">{copy.event.previewBanner}</p> : null}
