@@ -2,6 +2,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { copy } from "@/lib/copy"
 import { formatShortWhen } from "@/lib/dates"
+import { formatEuro, formatPriceLabel } from "@/lib/money"
 import type { PublicEvent } from "@/lib/types"
 
 export function EventCard({ event }: { event: PublicEvent }) {
@@ -36,6 +37,9 @@ export function EventCard({ event }: { event: PublicEvent }) {
           {when}
           {event.venueCity ? ` · ${event.venueCity}` : ""}
         </p>
+        {formatPriceLabel(event.priceLabel) || event.priceAmountCents != null ? (
+          <p className="font-serif text-2xl">{formatPriceLabel(event.priceLabel) || formatEuro(event.priceAmountCents ?? 0)}</p>
+        ) : null}
         {event.shortPitch ? <p className="text-sm leading-relaxed">{event.shortPitch}</p> : null}
       </div>
     </article>

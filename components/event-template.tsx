@@ -1,9 +1,10 @@
 import Image from "next/image"
 import Link from "next/link"
 import { RegistrationPanel } from "@/components/registration-panel"
+import { YoutubeFacade } from "@/components/youtube-facade"
 import { copy } from "@/lib/copy"
 import { formatEventWhen } from "@/lib/dates"
-import { formatEuro } from "@/lib/money"
+import { formatEuro, formatPriceLabel } from "@/lib/money"
 import { CONTACT_PAGE } from "@/lib/site"
 import type { PublicEvent } from "@/lib/types"
 
@@ -20,7 +21,7 @@ export function EventTemplate({
   const place = [event.venueName, event.venueCity].filter(Boolean).join(", ")
   const showMemory = event.isPast
   const showForm = !event.isPast && event.status !== "cancelled"
-  const priceLine = event.priceLabel || (event.priceAmountCents != null ? formatEuro(event.priceAmountCents) : "")
+  const priceLine = formatPriceLabel(event.priceLabel) || (event.priceAmountCents != null ? formatEuro(event.priceAmountCents) : "")
 
   return (
     <article>
@@ -72,25 +73,15 @@ export function EventTemplate({
 
         {event.shortPitch ? <p className="mt-8 text-lg leading-relaxed">{event.shortPitch}</p> : null}
 
-        <SpotPhoto url={event.photo2Url} alt={event.photo2Alt} caption={event.photo2Caption} />
+        {showForm ? (
+          preview ? (
+            <p className="mt-6"><span className="btn">{copy.event.registerJump}</span></p>
+          ) : (
+            <p className="mt-6"><a className="btn" href="#inscricao">{copy.event.registerJump}</a></p>
+          )
+        ) : null}
 
-        <div className="mt-8">
-          <RegistrationPanel
-            slug={event.slug}
-            mode={event.registrationMode}
-            status={event.status}
-            ctaLabel={event.ctaLabel}
-            capacity={event.capacity}
-            priceLabel={event.priceLabel}
-            priceAmountCents={event.priceAmountCents}
-            donationMinCents={event.donationMinCents}
-            donationMaxCents={event.donationMaxCents}
-            externalUrl={event.externalUrl}
-            isPast={event.isPast}
-            freeSignupAction={freeSignupAction}
-            preview={preview}
-          />
-        </div>
+        <SpotPhoto url={event.photo2Url} alt={event.photo2Alt} caption={event.photo2Caption} />
 
         {event.about ? (
           <Block title={copy.event.about}>
@@ -98,21 +89,7 @@ export function EventTemplate({
           </Block>
         ) : null}
 
-        {event.youtubeId ? (
-          <div className="mt-8 overflow-hidden rounded-3xl bg-ink">
-            <div className="relative aspect-video">
-              <iframe
-                className="absolute inset-0 h-full w-full"
-                src={`https://www.youtube-nocookie.com/embed/${event.youtubeId}`}
-                title={copy.event.videoFrame(event.title)}
-                loading="lazy"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allowFullScreen
-              />
-            </div>
-          </div>
-        ) : null}
+        {event.youtubeId ? <YoutubeFacade key={event.youtubeId} id={event.youtubeId} title={copy.event.videoFrame(event.title)} /> : null}
 
         <SpotPhoto url={event.photo3Url} alt={event.photo3Alt} caption={event.photo3Caption} />
 
@@ -189,6 +166,24 @@ export function EventTemplate({
             {event.format !== "presencial" ? <p>{copy.event.onlineHidden}</p> : null}
           </dl>
         </Block>
+
+        <div className="mt-12">
+          <RegistrationPanel
+            slug={event.slug}
+            mode={event.registrationMode}
+            status={event.status}
+            ctaLabel={event.ctaLabel}
+            capacity={event.capacity}
+            priceLabel={formatPriceLabel(event.priceLabel)}
+            priceAmountCents={event.priceAmountCents}
+            donationMinCents={event.donationMinCents}
+            donationMaxCents={event.donationMaxCents}
+            externalUrl={event.externalUrl}
+            isPast={event.isPast}
+            freeSignupAction={freeSignupAction}
+            preview={preview}
+          />
+        </div>
 
         {showMemory && event.gallery.length > 0 ? (
           <Block title={copy.event.gallery}>
