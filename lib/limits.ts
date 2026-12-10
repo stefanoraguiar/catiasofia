@@ -30,7 +30,6 @@ export const limits = {
   programmeDescription: 200,
   programmeMax: 12,
   facilitatorName: 60,
-  facilitatorBio: 280,
   facilitatorPhoto: 500,
   facilitatorMax: 6,
   galleryAlt: 120,

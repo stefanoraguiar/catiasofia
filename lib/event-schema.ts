@@ -25,7 +25,7 @@ const programmeItem = z.object({
 const facilitator = z.object({
   name: z.string().trim().max(limits.facilitatorName),
   photoUrl: z.string().trim().max(limits.facilitatorPhoto),
-  bio: z.string().trim().max(limits.facilitatorBio),
+  bio: z.string().trim(),
 })
 
 const galleryItem = z.object({
@@ -63,6 +63,10 @@ export const storedEventSchema = z.object({
   photo3Url: z.string().max(limits.photoUrl),
   photo3Alt: z.string().max(limits.photoAlt),
   photo3Caption: z.string().max(limits.photoCaption),
+  venuePhoto1Url: z.string().max(limits.photoUrl),
+  venuePhoto1Alt: z.string().max(limits.photoAlt),
+  venuePhoto2Url: z.string().max(limits.photoUrl),
+  venuePhoto2Alt: z.string().max(limits.photoAlt),
   shortPitch: z.string().max(limits.shortPitch),
   about: z.string().max(limits.about),
   programme: z.array(programmeItem).max(limits.programmeMax),
@@ -95,6 +99,10 @@ const photoDefaults = {
   photo3Url: "",
   photo3Alt: "",
   photo3Caption: "",
+  venuePhoto1Url: "",
+  venuePhoto1Alt: "",
+  venuePhoto2Url: "",
+  venuePhoto2Alt: "",
   youtubeId: "",
   stripePriceId: "",
 }
@@ -203,6 +211,10 @@ export function parseEventForm(formData: FormData):
     photo3Url: str(formData, "photo3Url").trim(),
     photo3Alt: str(formData, "photo3Alt"),
     photo3Caption: str(formData, "photo3Caption"),
+    venuePhoto1Url: str(formData, "venuePhoto1Url").trim(),
+    venuePhoto1Alt: str(formData, "venuePhoto1Alt"),
+    venuePhoto2Url: str(formData, "venuePhoto2Url").trim(),
+    venuePhoto2Alt: str(formData, "venuePhoto2Alt"),
     shortPitch: str(formData, "shortPitch"),
     about: str(formData, "about"),
     whatToBring: str(formData, "whatToBring"),
@@ -247,6 +259,10 @@ export function parseEventForm(formData: FormData):
     photo3Url: z.string().max(limits.photoUrl),
     photo3Alt: text(limits.photoAlt),
     photo3Caption: text(limits.photoCaption),
+    venuePhoto1Url: z.string().max(limits.photoUrl),
+    venuePhoto1Alt: text(limits.photoAlt),
+    venuePhoto2Url: z.string().max(limits.photoUrl),
+    venuePhoto2Alt: text(limits.photoAlt),
     shortPitch: text(limits.shortPitch),
     about: text(limits.about),
     whatToBring: text(limits.whatToBring),
@@ -276,6 +292,8 @@ export function parseEventForm(formData: FormData):
     if (data.ogImageUrl && !isAssetUrl(data.ogImageUrl)) ctx.addIssue({ code: "custom", path: ["ogImageUrl"], message: copy.validation.imageUrl })
     refineOptionalPhoto(data, ctx, "photo2")
     refineOptionalPhoto(data, ctx, "photo3")
+    refineVenuePhoto(data, ctx, "venuePhoto1")
+    refineVenuePhoto(data, ctx, "venuePhoto2")
     data.programme.forEach((item, index) => {
       if (!item.title) ctx.addIssue({ code: "custom", path: ["programme", index, "title"], message: copy.validation.programmeTitle })
     })
@@ -341,6 +359,18 @@ export function parseEventForm(formData: FormData):
   return { ok: true, data: stored }
 }
 
+function refineVenuePhoto(
+  data: { venuePhoto1Url: string; venuePhoto1Alt: string; venuePhoto2Url: string; venuePhoto2Alt: string },
+  ctx: z.RefinementCtx,
+  slot: "venuePhoto1" | "venuePhoto2",
+) {
+  const url = data[`${slot}Url`]
+  const alt = data[`${slot}Alt`]
+  if (url && !isAssetUrl(url)) ctx.addIssue({ code: "custom", path: [`${slot}Url`], message: copy.validation.imageUrl })
+  if (url && !alt.trim()) ctx.addIssue({ code: "custom", path: [`${slot}Alt`], message: copy.validation.photoAlt })
+  if (!url && alt.trim()) ctx.addIssue({ code: "custom", path: [`${slot}Url`], message: copy.validation.photoNeedsImage })
+}
+
 function refineOptionalPhoto(
   data: { photo2Url: string; photo2Alt: string; photo2Caption: string; photo3Url: string; photo3Alt: string; photo3Caption: string },
   ctx: z.RefinementCtx,
@@ -403,6 +433,10 @@ export function formValuesFromEvent(event: StoredEvent): EventFormValues {
     photo3Url: event.photo3Url,
     photo3Alt: event.photo3Alt,
     photo3Caption: event.photo3Caption,
+    venuePhoto1Url: event.venuePhoto1Url,
+    venuePhoto1Alt: event.venuePhoto1Alt,
+    venuePhoto2Url: event.venuePhoto2Url,
+    venuePhoto2Alt: event.venuePhoto2Alt,
     shortPitch: event.shortPitch,
     about: event.about,
     programme: event.programme.length ? event.programme : [{ time: "", title: "", description: "" }],
