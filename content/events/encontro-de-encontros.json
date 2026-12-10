@@ -3,7 +3,7 @@
   "slug": "encontro-de-encontros",
   "subtitle": "Conteúdo de demonstração. Substitui cada campo por um encontro real.",
   "type": "outro",
-  "status": "published",
+  "status": "draft",
   "statusNote": "",
   "isExample": false,
   "startAt": "2026-12-31T10:00:00.000Z",
@@ -67,5 +67,7 @@
   "testimonials": [],
   "seoTitle": "",
   "seoDescription": "",
-  "ogImageUrl": ""
+  "ogImageUrl": "",
+  "youtubeId": "",
+  "stripePriceId": ""
 }
