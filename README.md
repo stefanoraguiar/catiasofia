@@ -53,6 +53,9 @@ The admin login is one password (`ADMIN_PASSWORD`). The session is an httpOnly c
 | `STRIPE_SECRET_KEY` | for paid events | Restricted key. Checkout Sessions write to charge, read to list participants. Prices and Products write if `price_data` is refused |
 | `NEWSLETTER_FORM_ACTION` | no | URL that receives a form field `email`. Empty shows «Fala comigo» |
 | `FREE_SIGNUP_FORM_ACTION` | no | URL that receives `name`, `email`, `phone` and `event`. Empty shows «Fala comigo» |
+| `RESEND_API_KEY` | for Love Temple | Sending key for `POST /api/love-temple/inscricao` |
+| `LOVE_TEMPLE_FROM_EMAIL` | no | Defaults to `Love Temple <lovetemple@stefanoaguiar.com>` |
+| `LOVE_TEMPLE_TO_EMAILS` | no | Comma-separated recipients. Defaults to Cátia and Stefano |
 
 No `DATABASE_URL`. No Prisma. No Blob token. No webhook secret.
 
@@ -81,6 +84,8 @@ The main site stays on Squarespace. Only the `eventos` subdomain points at Verce
 Do not change the apex or `www` records. If Vercel shows a different CNAME target for this project, use that value.
 
 ## Extension points
+
+Love Temple applications from `https://lovetemple.energy` post JSON to `POST /api/love-temple/inscricao`. The route checks the allowed origins, drops honeypot submissions, validates the fields, and emails the organisers through Resend. GitHub Pages can keep its current DNS; the browser talks to this API instead of FormSubmit.
 
 Free on-site signups and the newsletter are not stored. `components/free-signup-slot.tsx` and `components/newsletter-block.tsx` post to `FREE_SIGNUP_FORM_ACTION` and `NEWSLETTER_FORM_ACTION` when those are set. A free signup sends `name`, `email`, `phone` and `event`. Until then they show «Fala comigo». A free event can also use registration mode «ligação externa» and send people to another URL. No provider is chosen here.
 
